@@ -13,31 +13,31 @@
 | 檔案 | 原始大小 | Gzip 大小 | 備註 |
 |------|---------|----------|------|
 | `dist/index.html` | 0.54 kB | 0.35 kB | HTML 入口 |
-| `dist/assets/index-*.css` | 13.61 kB | 3.05 kB | 全部樣式 (3 個 CSS 檔合併) |
-| `dist/assets/index-*.js` | 164.15 kB | 53.41 kB | React + Zustand + 遊戲邏輯 |
+| `dist/assets/index-*.css` | 29.95 kB | 6.07 kB | 全部樣式 (含動畫/VFX 樣式) |
+| `dist/assets/index-*.js` | 196.13 kB | 62.32 kB | React + Zustand + 遊戲邏輯 + 美術/VFX 模組 |
 
 ### 1.2 套件大小分析
 
 | 依賴 | 佔計大小 | 佔 JS 比例 | 備註 |
 |------|---------|-----------|------|
-| React 18 + ReactDOM | ~140 kB | ~85% | UI 框架主要體積 |
+| React 18 + ReactDOM | ~140 kB | ~71% | UI 框架主要體積 |
 | Zustand 4.5 | ~3 kB | ~2% | 輕量狀態管理 |
-| 遊戲邏輯 (src/) | ~21 kB | ~13% | 應用程式碼 |
+| 遊戲邏輯 + 美術/VFX/Pixel | ~53 kB | ~27% | 應用程式碼 (含動畫/資源載入/VFX 圖層) |
 
-**結論**：JS 164 kB / Gzip 53 kB。参照基准：
+**結論**：JS 196 kB / Gzip 62 kB。参照基准：
 
 | 项目 | JS Gzip | 评估 |
 |---------|---------|------|
-| Timber Tycoon | 53 kB | ✅ 合理 (React 遊戲) |
+| Timber Tycoon (含美術/動畫/VFX 模組) | 62 kB | ✅ 合理 (React 遊戲 + 資產管線) |
 | 一般 React SPA 基準 | 45-130 kB | ✅ 在合理範圍低端 |
-| LCP < 3s 门槛 (4G) | < 170 kB gzip | ✅ 53 kB 遠低於门槛 |
+| LCP < 3s 门槛 (4G) | < 170 kB gzip | ✅ 62 kB 遠低於门槛 |
 
 ### 1.3 建置時間
 
 | 階段 | 耗時 | 備註 |
 |------|------|------|
 | `tsc -b` (型別檢查) | < 2s | TypeScript 編譯 |
-| `vite build` (打包) | ~428ms | 模組轉換 + tree-shaking |
+| `vite build` (打包) | ~604ms | 模組轉換 + tree-shaking (77 modules) |
 | **總計** | **< 3s** | ✅ 符合预期 |
 
 ---
@@ -199,8 +199,8 @@
 
 | 類別 | 指標 | 目標 | 實際 | 狀態 |
 |------|------|------|------|------|
-| 套件大小 | JS Gzip | < 100 kB | 53.41 kB | ✅ 通過 |
-| 套件大小 | CSS Gzip | < 20 kB | 3.05 kB | ✅ 通過 |
+| 套件大小 | JS Gzip | < 100 kB | 62.32 kB | ✅ 通過 |
+| 套件大小 | CSS Gzip | < 20 kB | 6.07 kB | ✅ 通過 |
 | 首屏載入 | LCP | < 3s | < 1s | ✅ 通過 |
 | 幀率 | 移動中 | 60 fps | 60 fps | ✅ 通過 |
 | 幀率 | 自動化運行 | 60 fps | 60 fps | ✅ 通過 |
