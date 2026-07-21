@@ -1,24 +1,25 @@
-export function clamp(value: number, min: number, max: number): number {
-  if (Number.isNaN(value)) return min;
-  return Math.max(min, Math.min(max, value));
+import { Direction } from '../types/sprite';
+
+export function getDistance(x1: number, y1: number, x2: number, y2: number): number {
+  return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
 }
 
-export function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+export function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
 }
 
-export function moveToward(current: number, target: number, maxStep: number): number {
-  if (current < target) {
-    return Math.min(current + maxStep, target);
+export function getFacingDirection(
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number
+): Direction {
+  const dx = toX - fromX;
+  const dy = toY - fromY;
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx > 0 ? 'right' : 'left';
+  } else {
+    return dy > 0 ? 'down' : 'up';
   }
-  if (current > target) {
-    return Math.max(current - maxStep, target);
-  }
-  return target;
-}
-
-let idCounter = 0;
-export function createId(prefix = "id"): string {
-  idCounter += 1;
-  return `${prefix}-${Date.now().toString(36)}-${idCounter.toString(36)}`;
 }

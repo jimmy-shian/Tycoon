@@ -1,19 +1,13 @@
-export function formatMoney(value: number): string {
-  return `$${Math.floor(value).toLocaleString("en-US")}`;
-}
-
-export function formatNumber(value: number): string {
-  return Math.floor(value).toLocaleString("en-US");
-}
-
-export function formatCost(value: number): string {
-  if (value >= 1000) {
-    return `$${Math.round(value / 100) / 10}k`;
+export function formatCurrency(amount: number): string {
+  if (amount >= 1_000_000) {
+    return `$${(amount / 1_000_000).toFixed(2)}M`;
   }
-  return `$${Math.floor(value)}`;
+  if (amount >= 1_000) {
+    return `$${(amount / 1_000).toFixed(1)}K`;
+  }
+  return `$${amount.toLocaleString()}`;
 }
 
-export function formatPercent(value: number): string {
-  const clamped = Math.max(0, Math.min(1, value));
-  return `${Math.round(clamped * 100)}%`;
+export function formatNumber(num: number): string {
+  return num.toLocaleString();
 }

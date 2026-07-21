@@ -1,84 +1,125 @@
-export type ResourceKind = "wood" | "plank" | "crate";
+import { Direction } from './sprite';
 
-export type StationId =
-  | "woodArea"
-  | "sawmill"
-  | "plankStorage"
-  | "sellStation"
-  | "backpackUpgrade"
-  | "machineUpgrade"
-  | "workerStation"
-  | "areaUnlock";
-
-export type StationCategory = "production" | "logistics" | "upgrade";
-
-/** 建築/設施精靈鍵，對應 StationSprite 內部的繪圖函式。 */
-export type StationSpriteKind =
-  | "woodArea"
-  | "sawmill"
-  | "plankStorage"
-  | "sellStation"
-  | "backpackUpgrade"
-  | "machineUpgrade"
-  | "workerStation"
-  | "areaUnlock";
-
-/** 動態狀態變體鍵；undefined 表示無動態變體（使用靜態精靈）。 */
-export type StationSpriteActiveKind =
-  | "sawmillActive"
-  | "woodAreaActive"
-  | "sellStationActive"
-  | undefined;
-
-/** 建築在場景中的像素尺寸規範（半3D 基座統一以此為錨）。 */
-export interface StationBuildingSize {
-  width: number;
-  height: number;
+export interface Backpack {
+  wood: number;
+  planks: number;
+  crates: number;
+  water: number;
+  milk: number;
+  meat: number;
 }
 
-export interface StationDef {
-  id: StationId;
-  name: string;
-  category: StationCategory;
-  description: string;
-  /** emoji 回退圖示（控制面板標題等小圖仍可使用）。 */
-  icon: string;
-  /** 像素/半3D 建築精靈鍵。 */
-  sprite: StationSpriteKind;
-  /** 動態（工作中）狀態精靈鍵；無動態變體時為 undefined。 */
-  spriteActive: StationSpriteActiveKind;
-  /** 建築像素尺寸，用於基座陰影與排版。 */
-  buildingSize: StationBuildingSize;
-  /** Normalized scene position (0..1) for the player sprite target. */
-  scene: { x: number; y: number };
-  accentVar: string;
-}
-
-export type WorkerTier = "harvest" | "process" | "sell" | "crate";
-
-export interface WorkerTierDef {
-  tier: WorkerTier;
-  name: string;
-  description: string;
-  cost: number;
-  icon: string;
-}
-
-export interface GameSnapshot {
-  money: number;
-  carryWood: number;
-  plank: number;
-  crate: number;
+export interface Player {
+  x: number;
+  y: number;
+  facing: Direction;
+  isMoving: boolean;
+  isInteracting: boolean;
+  backpack: Backpack;
   backpackLevel: number;
-  machineLevel: number;
-  workers: WorkerTier[];
-  crateUnlocked: boolean;
-  sawmillProgress: number;
-  sawmillBusy: boolean;
+  toolsLevel: number;
+  clickTarget?: { x: number; y: number } | null;
+  joystickVector?: { x: number; y: number } | null;
 }
 
-export interface ToastMessage {
+export interface SawmillState {
+  level: number;
+  woodInput: number;
+  plankOutput: number;
+  progress: number; // 0 to 100
+  isProcessing: boolean;
+}
+
+export interface CrateMachineState {
+  unlocked: boolean;
+  level: number;
+  plankInput: number;
+  crateOutput: number;
+  progress: number; // 0 to 100
+  isProcessing: boolean;
+}
+
+export interface CowPastureState {
+  level: number;
+  waterInput: number;
+  milkOutput: number;
+  progress: number; // 0 to 100
+  isProcessing: boolean;
+}
+
+export interface Worker {
   id: string;
-  text: string;
-  tone: "info" | "success" | "warn" | "error";
+  type: 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer';
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  facing: Direction;
+  isMoving: boolean;
+  carryAmount: number;
+  carryType: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'none';
+  state: 'fetching' | 'depositing' | 'working';
+}
+
+export interface Tree {
+  id: number;
+  x: number;
+  y: number;
+  scale: number;
+  status: 'normal' | 'shake' | 'falling' | 'stump';
+  regrowTimeLeft: number;
+  fallAngle?: number;
+  chopProgress: number;
+}
+
+export interface Deer {
+  id: number;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  health: number;
+  status: 'normal' | 'shake' | 'dead';
+  respawnTimeLeft: number;
+  facing: 'left' | 'right';
+}
+
+export interface GroundItem {
+  id: string;
+  type: 'wood' | 'meat' | 'plank' | 'crate' | 'water' | 'milk';
+  x: number;
+  y: number;
+  amount: number;
+}
+
+export interface GameState {
+  player: Player;
+  money: number;
+  sawmill: SawmillState;
+  crateMachine: CrateMachineState;
+  cowPasture: CowPastureState;
+  workers: {
+    harvest: number;
+    process: number;
+    sell: number;
+    crate: number;
+    hunter: number;
+    gatherer: number;
+  };
+  workerSpeedLevel: number;
+  workerEntities: Worker[];
+  trees: Tree[];
+  deers: Deer[];
+  groundItems: GroundItem[];
+  stats: {
+    totalWoodHarvested: number;
+    totalPlanksProduced: number;
+    totalCratesProduced: number;
+    totalMilkProduced: number;
+    totalMeatHarvested: number;
+    totalMoneyEarned: number;
+  };
+  activeModal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats';
+  forestExpanded: boolean;
+  treesStandingCount: number;
 }

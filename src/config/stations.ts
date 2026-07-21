@@ -1,139 +1,111 @@
-import type { StationDef, StationId, WorkerTierDef } from "../types/game";
+export interface StationConfig {
+  id: string;
+  name: string;
+  emoji: string;
+  x: number; // center x on 1500x1100 grid
+  y: number; // center y on 1500x1100 grid
+  width: number;
+  height: number;
+  colorClass: string; // Tailwind class for coloring
+  actionLabel: string;
+  helpText: string;
+}
 
-export const STATIONS: StationDef[] = [
-  {
-    id: "woodArea",
-    name: "木材區",
-    category: "production",
-    description: "生長並提供原料木頭，靠近後可採集。",
-    icon: "🌲",
-    sprite: "woodArea",
-    spriteActive: "woodAreaActive",
-    buildingSize: { width: 64, height: 64 },
-    scene: { x: 0.16, y: 0.3 },
-    accentVar: "--color-wood",
+export const STATIONS: Record<string, StationConfig> = {
+  forest: {
+    id: 'forest',
+    name: '林木營地 (Forest Camp)',
+    emoji: '⛺',
+    x: 150,
+    y: 200,
+    width: 130,
+    height: 120,
+    colorClass: 'border-emerald-600 bg-emerald-950/40 text-emerald-300',
+    actionLabel: '林木砍伐區',
+    helpText: '林木營地，周圍有大量可砍伐的樹木',
   },
-  {
-    id: "sawmill",
-    name: "鋸木站",
-    category: "production",
-    description: "將 2 個木頭加工為 1 個木板。",
-    icon: "🪚",
-    sprite: "sawmill",
-    spriteActive: "sawmillActive",
-    buildingSize: { width: 64, height: 56 },
-    scene: { x: 0.4, y: 0.62 },
-    accentVar: "--color-plank",
+  waterWell: {
+    id: 'waterWell',
+    name: '抽水井 (Water Well)',
+    emoji: '🚰',
+    x: 350,
+    y: 250,
+    width: 120,
+    height: 120,
+    colorClass: 'border-blue-600 bg-blue-950/40 text-blue-300',
+    actionLabel: '💧 汲取水分 (Pump Water)',
+    helpText: '站在這裡自動打水，裝滿水桶',
   },
-  {
-    id: "plankStorage",
-    name: "木板暫存區",
-    category: "logistics",
-    description: "暫存加工完成的木板，等待送往販售。",
-    icon: "🗂️",
-    sprite: "plankStorage",
-    spriteActive: undefined,
-    buildingSize: { width: 56, height: 48 },
-    scene: { x: 0.62, y: 0.32 },
-    accentVar: "--color-plank",
+  cowPasture: {
+    id: 'cowPasture',
+    name: '牧牛場 (Cow Pasture)',
+    emoji: '🐄',
+    x: 950,
+    y: 220,
+    width: 150,
+    height: 130,
+    colorClass: 'border-amber-700 bg-amber-950/40 text-amber-200',
+    actionLabel: '喂水與擠奶 (Feed Cow)',
+    helpText: '自動投入 1 水分 💧 -> 產出 1 新鮮牛奶 🥛',
   },
-  {
-    id: "sellStation",
-    name: "販售站",
-    category: "logistics",
-    description: "將木板轉換為金錢。",
-    icon: "💰",
-    sprite: "sellStation",
-    spriteActive: "sellStationActive",
-    buildingSize: { width: 56, height: 52 },
-    scene: { x: 0.84, y: 0.64 },
-    accentVar: "--color-money",
+  sawmill: {
+    id: 'sawmill',
+    name: '鋸木廠 (Sawmill)',
+    emoji: '🪚',
+    x: 500,
+    y: 850,
+    width: 140,
+    height: 120,
+    colorClass: 'border-amber-600 bg-amber-950/40 text-amber-300',
+    actionLabel: '投入木頭 (Deposit Wood)',
+    helpText: '自動投入 2 木頭 → 加工 1 木板',
   },
-  {
-    id: "backpackUpgrade",
-    name: "背包升級站",
-    category: "upgrade",
-    description: "提升玩家可攜帶的木頭上限。",
-    icon: "🎒",
-    sprite: "backpackUpgrade",
-    spriteActive: undefined,
-    buildingSize: { width: 48, height: 56 },
-    scene: { x: 0.2, y: 0.74 },
-    accentVar: "--color-accent",
+  crateMachine: {
+    id: 'crateMachine',
+    name: '裝箱廠 (Crate Production)',
+    emoji: '📦',
+    x: 950,
+    y: 850,
+    width: 140,
+    height: 120,
+    colorClass: 'border-orange-600 bg-orange-950/40 text-orange-300',
+    actionLabel: '製作木箱 (Crate Planks)',
+    helpText: '需花費 $500 解鎖。自動投入 1 木板 → 加工 1 木箱',
   },
-  {
-    id: "machineUpgrade",
-    name: "機器升級站",
-    category: "upgrade",
-    description: "提升鋸木站的加工速度。",
-    icon: "⚙️",
-    sprite: "machineUpgrade",
-    spriteActive: undefined,
-    buildingSize: { width: 48, height: 56 },
-    scene: { x: 0.5, y: 0.28 },
-    accentVar: "--color-accent",
+  sellStation: {
+    id: 'sellStation',
+    name: '販售部 (Sell Market)',
+    emoji: '🏪',
+    x: 1350,
+    y: 600,
+    width: 140,
+    height: 120,
+    colorClass: 'border-green-600 bg-green-950/40 text-green-300',
+    actionLabel: '出售產物 (Sell Products)',
+    helpText: '站在這裡自動售出木板 ($6)、木箱 ($18)、牛奶 ($30) 及鹿肉 ($45)',
   },
-  {
-    id: "workerStation",
-    name: "工人站",
-    category: "upgrade",
-    description: "解鎖自動化工人，減少手動操作。",
-    icon: "🧑‍🔧",
-    sprite: "workerStation",
-    spriteActive: undefined,
-    buildingSize: { width: 48, height: 56 },
-    scene: { x: 0.78, y: 0.3 },
-    accentVar: "--color-info",
+  upgrades: {
+    id: 'upgrades',
+    name: '升級工坊 (Upgrades)',
+    emoji: '🔧',
+    x: 1300,
+    y: 200,
+    width: 120,
+    height: 120,
+    colorClass: 'border-blue-600 bg-blue-950/40 text-blue-300',
+    actionLabel: '開啟升級 (Upgrades Panel)',
+    helpText: '按 E 或點擊以升級背包容量與機器速度',
   },
-  {
-    id: "areaUnlock",
-    name: "區域解鎖站",
-    category: "upgrade",
-    description: "解鎖木箱製作區，擴展生產鏈。",
-    icon: "🗺️",
-    sprite: "areaUnlock",
-    spriteActive: undefined,
-    buildingSize: { width: 56, height: 64 },
-    scene: { x: 0.5, y: 0.86 },
-    accentVar: "--color-crate",
+  recruitment: {
+    id: 'recruitment',
+    name: '招募中心 (Recruitment)',
+    emoji: '👷',
+    x: 750,
+    y: 480,
+    width: 140,
+    height: 120,
+    colorClass: 'border-purple-600 bg-purple-950/40 text-purple-300',
+    actionLabel: '雇用工人 (Recruit Workers)',
+    helpText: '按 E 或點擊招募自動化工人',
   },
-];
-
-export const STATION_MAP: Record<StationId, StationDef> = STATIONS.reduce(
-  (acc, station) => {
-    acc[station.id] = station;
-    return acc;
-  },
-  {} as Record<StationId, StationDef>,
-);
-
-export const WORKER_TIERS: WorkerTierDef[] = [
-  {
-    tier: "harvest",
-    name: "採集工人",
-    description: "自動從木材區收集木頭。",
-    cost: 120,
-    icon: "🪓",
-  },
-  {
-    tier: "process",
-    name: "鋸木工人",
-    description: "自動將木頭加工為木板。",
-    cost: 320,
-    icon: "🪚",
-  },
-  {
-    tier: "sell",
-    name: "販售工人",
-    description: "自動將木板送往販售站。",
-    cost: 800,
-    icon: "💰",
-  },
-  {
-    tier: "crate",
-    name: "木箱工人",
-    description: "自動生產並販售木箱。",
-    cost: 2000,
-    icon: "📦",
-  },
-];
+};

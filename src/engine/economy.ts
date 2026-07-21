@@ -1,54 +1,74 @@
-import { BALANCE, carryCapacity } from "../config/balance";
-import type { WorkerTier } from "../types/game";
+import { BALANCE } from '../config/balance';
 
-export interface ProcessResult {
-  carryWood: number;
-  plank: number;
-  processed: number;
+/**
+ * Calculates player backpack capacity based on level.
+ */
+export function getBackpackCapacity(level: number): number {
+  return BALANCE.baseBackpackCapacity + (level - 1) * BALANCE.backpackUpgradeStep;
 }
 
-export function processBatches(
-  carryWood: number,
-  plank: number,
-  batches: number,
-): ProcessResult {
-  const possible = Math.min(batches, Math.floor(carryWood / BALANCE.sawmillRatio));
-  const processed = Math.max(0, possible);
-  return {
-    carryWood: carryWood - processed * BALANCE.sawmillRatio,
-    plank: plank + processed,
-    processed,
-  };
+/**
+ * Calculates backpack upgrade cost based on current level.
+ */
+export function getBackpackUpgradeCost(level: number): number {
+  return Math.round(BALANCE.baseBackpackUpgradeCost * Math.pow(BALANCE.backpackCostGrowth, level - 1));
 }
 
-export function sellPlanks(plank: number, money: number): number {
-  if (plank <= 0) return money;
-  return money + plank * BALANCE.plankSellPrice;
+/**
+ * Calculates sawmill speed (processing time in milliseconds) based on level.
+ */
+export function getSawmillProcessingTimeMs(level: number): number {
+  return Math.max(
+    BALANCE.minSawmillTimeMs,
+    BALANCE.baseSawmillTimeMs - (level - 1) * BALANCE.sawmillTimeDecreasePerLevelMs
+  );
 }
 
-export interface CrateResult {
-  plank: number;
-  crate: number;
+/**
+ * Calculates sawmill speed upgrade cost based on current level.
+ */
+export function getSawmillUpgradeCost(level: number): number {
+  return Math.round(BALANCE.baseMachineUpgradeCost * Math.pow(BALANCE.machineCostGrowth, level - 1));
 }
 
-export function makeCrates(plank: number, crate: number): CrateResult {
-  const made = Math.floor(plank / BALANCE.crateMakeRatio);
-  if (made <= 0) return { plank, crate };
-  return {
-    plank: plank - made * BALANCE.crateMakeRatio,
-    crate: crate + made,
-  };
+/**
+ * Calculates crate machine speed (processing time in milliseconds) based on level.
+ */
+export function getCrateMachineProcessingTimeMs(level: number): number {
+  return Math.max(
+    BALANCE.minCrateMachineTimeMs,
+    BALANCE.baseCrateMachineTimeMs - (level - 1) * BALANCE.crateMachineTimeDecreasePerLevelMs
+  );
 }
 
-export function sellCrates(crate: number, money: number): number {
-  if (crate <= 0) return money;
-  return money + crate * BALANCE.crateSellPrice;
+/**
+ * Calculates crate machine speed upgrade cost based on current level.
+ */
+export function getCrateMachineUpgradeCost(level: number): number {
+  return Math.round(BALANCE.baseCrateMachineUpgradeCost * Math.pow(BALANCE.machineCostGrowth, level - 1));
 }
 
-export function hasWorker(workers: WorkerTier[], tier: WorkerTier): boolean {
-  return workers.includes(tier);
+/**
+ * Calculates cow pasture speed (processing time in milliseconds) based on level.
+ */
+export function getCowPastureProcessingTimeMs(level: number): number {
+  return Math.max(
+    BALANCE.minCowPastureTimeMs,
+    BALANCE.baseCowPastureTimeMs - (level - 1) * BALANCE.cowPastureTimeDecreasePerLevelMs
+  );
 }
 
-export function isFull(carryWood: number, backpackLevel: number): boolean {
-  return carryWood >= carryCapacity(backpackLevel);
+/**
+ * Calculates cow pasture speed upgrade cost based on current level.
+ */
+export function getCowPastureUpgradeCost(level: number): number {
+  return Math.round(BALANCE.baseCowPastureUpgradeCost * Math.pow(BALANCE.machineCostGrowth, level - 1));
+}
+
+/**
+ * Calculates current fill percentage of player's backpack.
+ */
+export function getBackpackFillPercentage(wood: number, planks: number, crates: number, capacity: number): number {
+  const total = wood + planks + crates;
+  return Math.min(100, Math.round((total / capacity) * 100));
 }

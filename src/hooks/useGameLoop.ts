@@ -1,47 +1,21 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from 'react';
+import { useGameStore } from '../state/gameStore';
+import { BALANCE } from '../config/balance';
 
-export function useGameLoop(
-  onTick: (dtMs: number) => void,
-  intervalMs: number,
-): void {
-  const tickRef = useRef(onTick);
-  tickRef.current = onTick;
+/**
+ * Custom hook to start and maintain the game loop.
+ * Triggers the store tick action every 250ms.
+ */
+export function useGameLoop() {
+  const tick = useGameStore((state) => state.tick);
 
   useEffect(() => {
-    let timer: number | undefined;
-    let last = performance.now();
-
-    const start = () => {
-      last = performance.now();
-      timer = window.setInterval(() => {
-        const now = performance.now();
-        const dt = now - last;
-        last = now;
-        tickRef.current(dt);
-      }, intervalMs);
-    };
-
-    const stop = () => {
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-        timer = undefined;
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) {
-        stop();
-      } else {
-        start();
-      }
-    };
-
-    if (!document.hidden) start();
-    document.addEventListener("visibilitychange", onVisibility);
+    const interval = setInterval(() => {
+      tick();
+    }, BALANCE.tickMs);
 
     return () => {
-      stop();
-      document.removeEventListener("visibilitychange", onVisibility);
+      clearInterval(interval);
     };
-  }, [intervalMs]);
+  }, [tick]);
 }
