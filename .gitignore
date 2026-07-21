@@ -6,7 +6,3 @@ coverage/
 *.log
 .env*
 !.env.example
-
-# Local config files
-config.json
-metadata.json

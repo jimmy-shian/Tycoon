@@ -1,0 +1,6 @@
+{
+  "name": "Timber Tycoon",
+  "description": "A casual production-line management game where you harvest wood, process it into planks and crates, hire workers, and expand your timber empire.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
