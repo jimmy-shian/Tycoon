@@ -1,20 +1,94 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# 🪓 Timber Tycoon
 
-# Run and deploy your AI Studio app
+<p align="center">
+  <img width="400" alt="Game Preview" src="https://img.shields.io/badge/React-19%20%7C%20TypeScript%20%7C%20Vite-61dafb?style=for-the-badge" />
+  <img width="400" alt="Game Preview" src="https://img.shields.io/badge/TailwindCSS-4.0-06b6d4?style=for-the-badge" />
+</p>
 
-This contains everything you need to run your app locally.
+## 📖 專案介紹
 
-View your app in AI Studio: https://ai.studio/apps/1997ca07-3179-49ee-893c-811f3af7cea5
+**Timber Tycoon**（原名 increase game）是一款 **像素風爽感放置/經營遊戲**，玩家在一個 1500x1100 的大地圖上扮演一隻小農夫，從採集原始資源開始，一路加工、販售、僱用工人自動化，最終建立屬於自己的生產帝國。
 
-## Run Locally
+### 🎮 遊戲特色
 
-**Prerequisites:**  Node.js
+- **自由探索的像素画面** — 玩家可以用鍵盤（WASD）或點擊地圖來移動角色
+- **多階段資源加工鍊**：
+  - 🪵 木頭 → 🪚 鋸木廠加工成木板
+  - 🧱 木板 → 📦 裝箱廠加工成木箱
+  - 💧 水分 → 🐄 牧牛場 → 🥛 牛奶
+  - 🍎 蘋果 + 🍯 蜂蜜 → 🫙 果醬 / 🏺 蜂蜜蘋果醬
+  - 🦌 狩獵鹿群獲得鹿肉
+- **工人自動化系統** — 招募 harvester / processor / seller / crating / hunter / gatherer 六種工人，讓他們自動往返搬運與生產
+- **升級與擴展** — 升級背包容量、機器加工速度、工人移動速度，並擴展森林面積
+- **角色外觀自訂** — 在更衣室變換衣服與膚色
+- **即時統計系統** — 追蹤木材砍伐、木板產出、牛奶產量、果醬銷量等數據
+- **Bootstrap 引導系統 + 動態教學提示** — 新玩家有逐步引導圖文提示，讓新手快速上手
 
+### 🛠️ 技術堆疊
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+| 技術 | 用途 |
+|------|------|
+| **React 19 + TypeScript** | 前端框架與型別安全 |
+| **Vite 6** | 快速開發與建置工具 |
+| **Tailwind CSS 4** | 原子化樣式系統 |
+| **Zustand 5** | 輕量狀態管理（全局遊戲狀態） |
+| **Motion (framer-motion)** | 流暢動畫過渡 |
+| **Lucide React** | 圖示庫 |
+| **Express (backend)** | 後端伺服器 |
+
+## 🚀 快速開始
+
+### 環境需求
+
+- Node.js 18+
+
+### 安裝與執行
+
+```bash
+# 安裝依賴
+npm install
+
+# 啟動本地開發伺服器（port 3000）
+npm run dev
+
+# 建置生產版本
+npm run build
+
+# 預覽建置結果
+npm run preview
+```
+
+### 專案結構
+
+```
+src/
+├── components/        # 遊戲元件（畫布、HUD、升級面板、工人精靈等）
+├── config/            # 遊戲數值平衡、物品/站台定義、教學提示
+├── engine/            # 經濟系統、自動化邏輯
+├── hooks/             # 客用 Hook（鍵盤監聽、遊戲迴圈、工人特效）
+├── state/             # Zustand 遊戲狀態存儲
+├── types/             # TypeScript 型別定義
+├── utils/             # 數學/格式化工具
+├── App.tsx
+└── main.tsx
+```
+
+## 🎯 核心玩法
+
+1. **砍樹採集** — 走到樹旁邊自動砍伐，收集木頭
+2. **建設基地** — 解鎖並升級鋸木廠、裝箱廠、牧牛場、果醬工廠
+3. **加工販售** — 將原物料加工成高價值製品並販售換取金錢
+4. **招募工人** — 在招募中心雇用工人，實現全地圖資源自動搬運
+5. **升級強化** — 使用金錢升級背包容量、機器速度、工人效率
+
+## 📊 遊戲數據
+
+- 遊戲主世界大小：**1500 × 1100**
+- 可互動物件：**8+ 站台建築** + 多棵樹木、蘋果叢、鹿群
+- 工人種類：**6 種**
+- 商品種類：**9+ 種**（木頭、木板、木箱、水分、牛奶、鹿肉、蘋果、蜂蜜、果醬等）
+- 售價範圍：**$6（木板）到 $300（蜂蜜蘋果醬）**
+
+## 📝 授權
+
+本專案為私人開發。

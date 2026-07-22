@@ -43,6 +43,13 @@ export function useKeyboard() {
           setActiveModal(state.activeModal === 'recruitment' ? 'none' : 'recruitment');
           return;
         }
+
+        // Check proximity to Dressing Room: (150, 200)
+        const distToDressing = getDistance(player.x, player.y, 150, 200);
+        if (distToDressing < 65) {
+          setActiveModal(state.activeModal === 'outfit' || state.activeModal === 'dressingRoom' ? 'none' : 'outfit');
+          return;
+        }
       }
     };
 

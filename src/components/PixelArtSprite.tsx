@@ -1,61 +1,144 @@
 import React from 'react';
 import { Direction } from '../types/sprite';
+import { PlayerOutfit, Backpack } from '../types/game';
 
 interface PixelArtSpriteProps {
   facing: Direction;
   isMoving: boolean;
   isInteracting: boolean;
+  actionType?: 'harvesting' | 'hunting' | 'gathering' | 'picking' | 'none';
   type: 'player' | 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer';
-  carryType?: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'none';
+  carryType?: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'apple' | 'honey' | 'jam' | 'honeyJam' | 'none';
   carryAmount?: number;
+  backpack?: Backpack;
   size?: number;
   toolsLevel?: number;
+  outfit?: PlayerOutfit;
+}
+
+function renderItemGraphic(type: string, key: string, x: number, y: number, scale = 1, opacity = 1) {
+  switch (type) {
+    case 'wood':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-10" y="-18" width="20" height="5" rx="1.5" fill="#78350f" stroke="#451a03" strokeWidth="1" />
+          <ellipse cx="-10" cy="-15.5" rx="2" ry="2.5" fill="#fed7aa" stroke="#451a03" strokeWidth="0.5" />
+          <line x1="-8" y1="-16" x2="8" y2="-16" stroke="#451a03" strokeWidth="0.5" />
+        </g>
+      );
+    case 'plank':
+    case 'planks':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-12" y="-16" width="24" height="4" rx="0.5" fill="#e0b878" stroke="#78350f" strokeWidth="1" />
+          <line x1="-9" y1="-14" x2="9" y2="-14" stroke="#78350f" strokeWidth="0.5" />
+        </g>
+      );
+    case 'crate':
+    case 'crates':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-9" y="-20" width="18" height="10" rx="1.5" fill="#c08a4a" stroke="#5c3a21" strokeWidth="1" />
+          <path d="M-7,-18 L7,-12 M7,-18 L-7,-12" stroke="#5c3a21" strokeWidth="1" opacity="0.7" />
+        </g>
+      );
+    case 'meat':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <ellipse cx="-3" cy="-15" rx="6" ry="4" fill="#fca5a5" stroke="#be123c" strokeWidth="1" />
+          <ellipse cx="3" cy="-17" rx="5" ry="3" fill="#fda4af" stroke="#be123c" strokeWidth="0.8" />
+        </g>
+      );
+    case 'water':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <circle cx="0" cy="-15" r="4.5" fill="#60a5fa" stroke="#1d4ed8" strokeWidth="1" />
+          <path d="M0,-20 L-2.5,-15 L2.5,-15 Z" fill="#60a5fa" />
+        </g>
+      );
+    case 'milk':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-4" y="-19" width="8" height="9" rx="1" fill="#f8fafc" stroke="#475569" strokeWidth="1" />
+          <rect x="-3" y="-21" width="6" height="2" fill="#64748b" />
+        </g>
+      );
+    case 'apple':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <circle cx="0" cy="-15" r="5" fill="#ef4444" stroke="#991b1b" strokeWidth="1" />
+          <rect x="-0.5" y="-21" width="1" height="3" fill="#78350f" />
+        </g>
+      );
+    case 'honey':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-5" y="-19" width="10" height="8" rx="2" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+          <rect x="-3" y="-21" width="6" height="2" fill="#d97706" />
+        </g>
+      );
+    case 'jam':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <rect x="-5" y="-19" width="10" height="9" rx="2" fill="#f43f5e" stroke="#881337" strokeWidth="1" />
+          <rect x="-4" y="-21" width="8" height="2" fill="#fda4af" />
+        </g>
+      );
+    case 'honeyJam':
+      return (
+        <g key={key} transform={`translate(${x}, ${y}) scale(${scale})`} style={{ opacity }}>
+          <path d="M-5,-12 L-4,-20 L4,-20 L5,-12 Z" fill="#fbbf24" stroke="#78350f" strokeWidth="1" />
+          <rect x="-3" y="-22" width="6" height="2" fill="#b45309" />
+        </g>
+      );
+    default:
+      return null;
+  }
 }
 
 export function PixelArtSprite({
   facing,
   isMoving,
   isInteracting,
+  actionType = 'none',
   type,
   carryType = 'none',
   carryAmount = 0,
+  backpack,
   size = 48,
   toolsLevel = 1,
+  outfit,
 }: PixelArtSpriteProps) {
-  // Determine clothes/theme colors based on type
-  let primaryColor = '#d97706'; // default player amber
-  let overallsColor = '#1d4ed8'; // blue overalls
-  let skinColor = '#fed7aa'; // light skin peach
-  let hatColor = '#7c2d12'; // dark cap
+  // Determine clothes/theme colors based on type or custom outfit
+  let primaryColor = outfit?.shirtColor || '#dc2626'; // default player red plaid
+  let overallsColor = outfit?.overallsColor || '#1e3a8a'; // dark blue jeans
+  let skinColor = outfit?.skinColor || '#fed7aa'; // light skin peach
+  let hatColor = outfit?.hatColor || '#451a03'; // brown cap
 
-  if (type === 'player') {
-    primaryColor = '#dc2626'; // red plaid shirt
-    overallsColor = '#1e3a8a'; // dark blue jeans
-    hatColor = '#451a03'; // brown lumberjack cap
-  } else if (type === 'harvest') {
-    primaryColor = '#7c3aed'; // purple worker
+  if (type === 'harvest') {
+    primaryColor = '#7c3aed';
     overallsColor = '#2e1065';
-    hatColor = '#f59e0b'; // orange hard hat
+    hatColor = '#f59e0b';
   } else if (type === 'process') {
-    primaryColor = '#d97706'; // amber operator
+    primaryColor = '#d97706';
     overallsColor = '#451a03';
-    hatColor = '#b45309'; // yellow-brown helmet
+    hatColor = '#b45309';
   } else if (type === 'sell') {
-    primaryColor = '#059669'; // green trader
+    primaryColor = '#059669';
     overallsColor = '#064e3b';
-    hatColor = '#0f172a'; // black fedora
+    hatColor = '#0f172a';
   } else if (type === 'crate') {
-    primaryColor = '#ea580c'; // orange wood packer
+    primaryColor = '#ea580c';
     overallsColor = '#1f2937';
-    hatColor = '#374151'; // dark visor
+    hatColor = '#374151';
   } else if (type === 'hunter') {
-    primaryColor = '#be123c'; // rose red hunter
+    primaryColor = '#be123c';
     overallsColor = '#1f1f1f';
-    hatColor = '#3f3f46'; // dark gray cap
+    hatColor = '#3f3f46';
   } else if (type === 'gatherer') {
-    primaryColor = '#0891b2'; // cyan gatherer
+    primaryColor = '#0891b2';
     overallsColor = '#164e63';
-    hatColor = '#0e7490'; // teal cap
+    hatColor = '#0e7490';
   }
 
   const [displayedCount, setDisplayedCount] = React.useState(carryAmount);
@@ -81,72 +164,39 @@ export function PixelArtSprite({
 
   // Calculate cargo items to draw on the backpack pile
   const cargoElements: React.ReactNode[] = [];
-  if (carryType !== 'none' && displayedCount > 0) {
-    const maxStack = 12;
-    const fullItems = Math.floor(displayedCount);
-    const partialItemOpacity = displayedCount - fullItems;
-    const totalToRender = Math.min(maxStack, Math.ceil(displayedCount));
 
-    for (let i = 0; i < totalToRender; i++) {
-      const offsetY = -i * 5;
-      const isTop = i === totalToRender - 1;
-      const opacity = isTop ? (partialItemOpacity > 0 ? partialItemOpacity : 1) : 1;
-      const scale = isTop ? 0.6 + 0.4 * opacity : 1;
+  if (backpack) {
+    // Multi-resource stack rendering!
+    const activeItems = (Object.keys(backpack) as (keyof Backpack)[])
+      .map((k) => ({ type: k, count: backpack[k] || 0 }))
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count);
 
-      if (carryType === 'wood') {
-        // Pixel Log SVG representation
-        cargoElements.push(
-          <g 
-            key={`wood-${i}`} 
-            transform={`translate(0, ${offsetY}) scale(${scale})`} 
-            style={{ opacity, transition: 'opacity 0.2s, transform 0.2s' }}
-            className="drop-shadow"
-          >
-            <rect x="-10" y="-18" width="20" height="5" rx="1.5" fill="#78350f" stroke="#451a03" strokeWidth="1" />
-            <ellipse cx="-10" cy="-15.5" rx="2" ry="2.5" fill="#fed7aa" stroke="#451a03" strokeWidth="0.5" />
-            <line x1="-8" y1="-16" x2="8" y2="-16" stroke="#451a03" strokeWidth="0.5" />
-          </g>
-        );
-      } else if (carryType === 'plank') {
-        // Pixel Plank SVG representation
-        cargoElements.push(
-          <g 
-            key={`plank-${i}`} 
-            transform={`translate(0, ${offsetY}) scale(${scale})`} 
-            style={{ opacity, transition: 'opacity 0.2s, transform 0.2s' }}
-            className="drop-shadow"
-          >
-            <rect x="-12" y="-16" width="24" height="4" rx="0.5" fill="#e0b878" stroke="#78350f" strokeWidth="1" />
-            <line x1="-9" y1="-14" x2="9" y2="-14" stroke="#78350f" strokeWidth="0.5" />
-          </g>
-        );
-      } else if (carryType === 'crate') {
-        // Pixel Crate SVG representation
-        cargoElements.push(
-          <g 
-            key={`crate-${i}`} 
-            transform={`translate(0, ${offsetY - i * 1.5}) scale(${scale})`} 
-            style={{ opacity, transition: 'opacity 0.2s, transform 0.2s' }}
-            className="drop-shadow"
-          >
-            <rect x="-9" y="-20" width="18" height="10" rx="1.5" fill="#c08a4a" stroke="#5c3a21" strokeWidth="1" />
-            <path d="M-7,-18 L7,-12 M7,-18 L-7,-12" stroke="#5c3a21" strokeWidth="1" opacity="0.7" />
-          </g>
-        );
-      } else if (carryType === 'meat') {
-        // Pixel Meat SVG representation
-        cargoElements.push(
-          <g 
-            key={`meat-${i}`} 
-            transform={`translate(0, ${offsetY}) scale(${scale})`} 
-            style={{ opacity, transition: 'opacity 0.2s, transform 0.2s' }}
-            className="drop-shadow"
-          >
-            <ellipse cx="-5" cy="-15" rx="6" ry="4" fill="#fca5a5" stroke="#be123c" strokeWidth="1" />
-            <ellipse cx="5" cy="-17" rx="5" ry="3" fill="#fda4af" stroke="#be123c" strokeWidth="0.8" />
-          </g>
-        );
+    if (activeItems.length > 0) {
+      // 1. Primary Item (largest count): Center Stack (x = 0)
+      const primary = activeItems[0];
+      const primaryRenderCount = Math.min(8, primary.count);
+      for (let i = 0; i < primaryRenderCount; i++) {
+        cargoElements.push(renderItemGraphic(primary.type, `primary-${primary.type}-${i}`, 0, -i * 5));
       }
+
+      // 2. Secondary Items (smaller counts): Left (x = -13) and Right (x = 13) Stacks
+      const secondaryPositions = [-13, 13, -20, 20];
+      for (let sIdx = 1; sIdx < activeItems.length; sIdx++) {
+        const sec = activeItems[sIdx];
+        const posX = secondaryPositions[(sIdx - 1) % secondaryPositions.length];
+        const secRenderCount = Math.min(5, sec.count);
+        for (let i = 0; i < secRenderCount; i++) {
+          cargoElements.push(renderItemGraphic(sec.type, `sec-${sec.type}-${sIdx}-${i}`, posX, -i * 4, 0.75));
+        }
+      }
+    }
+  } else if (carryType !== 'none' && displayedCount > 0) {
+    // Single carryType fallback (e.g. for worker entities)
+    const maxStack = 12;
+    const totalToRender = Math.min(maxStack, Math.ceil(displayedCount));
+    for (let i = 0; i < totalToRender; i++) {
+      cargoElements.push(renderItemGraphic(carryType, `single-${carryType}-${i}`, 0, -i * 5));
     }
   }
 
@@ -339,18 +389,23 @@ export function PixelArtSprite({
             }}
           />
 
-          {/* Right Hand & Swung Axe */}
+          {/* Right Hand & Swung Tools (Distinct tools for Harvesting, Hunting, Gathering, Picking) */}
           <g 
             style={{
-              animation: showAxe ? 'axe-chop 0.35s linear infinite' : 'none',
+              animation: isInteracting 
+                ? (actionType === 'hunting' || type === 'hunter' ? 'bow-shoot 0.4s ease-in-out infinite'
+                  : actionType === 'gathering' || type === 'gatherer' ? 'sickle-sweep 0.35s ease-in-out infinite'
+                  : actionType === 'picking' ? 'apple-reach 0.35s ease-in-out infinite'
+                  : 'axe-chop 0.35s linear infinite') 
+                : 'none',
               transformOrigin: '9px -4px',
             }}
           >
             {/* Right hand (Blocky Pixel Art) */}
             <rect x="8.5" y="-5.5" width="4" height="4" fill={skinColor} stroke="#111827" strokeWidth="0.8" />
             
-            {/* Axe Tool */}
-            {isChopper && (() => {
+            {/* 1. Axe Tool (Logging) */}
+            {(actionType === 'harvesting' || type === 'harvest' || (type === 'player' && actionType === 'none')) && (() => {
               const currentToolsLevel = type === 'player' ? toolsLevel : 1;
               let bladeColor = "#9ca3af";
               let strokeColor = "#374151";
@@ -374,16 +429,38 @@ export function PixelArtSprite({
 
               return (
                 <g transform="translate(9, -8) rotate(-15)">
-                  {/* Axe handle */}
-                  <rect x="-1" y="-14" width="2" height="18" fill={handleColor} rx="0" stroke="#111827" strokeWidth="0.5" />
-                  {/* Blade */}
+                  <rect x="-1" y="-14" width="2" height="18" fill={handleColor} stroke="#111827" strokeWidth="0.5" />
                   <path d="M-1,-12 C-5,-13 -6,-15 -2,-17 L1,-14 Z" fill={bladeColor} stroke={strokeColor} strokeWidth="0.5" />
                   <path d="M-3,-13.5 Q-5,-14 -2.5,-16" stroke={shineColor} strokeWidth="0.5" />
-                  {/* Axe edge shine */}
                   <path d="M1,-14 L1,-9 L-1,-10 Z" fill={shineColor} />
                 </g>
               );
             })()}
+
+            {/* 2. Hunting Bow Tool */}
+            {(actionType === 'hunting' || type === 'hunter') && (
+              <g transform="translate(9, -10)">
+                <path d="M 0,-10 C 8,-5 8,5 0,10" fill="none" stroke="#78350f" strokeWidth="2" />
+                <line x1="0" y1="-10" x2="0" y2="10" stroke="#e2e8f0" strokeWidth="0.8" />
+                <line x1="-6" y1="0" x2="4" y2="0" stroke="#374151" strokeWidth="1.2" />
+              </g>
+            )}
+
+            {/* 3. Harvesting Sickle Tool */}
+            {(actionType === 'gathering' || type === 'gatherer') && (
+              <g transform="translate(9, -8) rotate(30)">
+                <rect x="-1" y="-6" width="2" height="10" fill="#78350f" stroke="#111827" strokeWidth="0.5" />
+                <path d="M 0,-6 C -8,-12 -12,-2 2,0" fill="none" stroke="#cbd5e1" strokeWidth="2.5" strokeLinecap="round" />
+              </g>
+            )}
+
+            {/* 4. Apple Fruit Basket / Net */}
+            {actionType === 'picking' && (
+              <g transform="translate(9, -6)">
+                <rect x="0" y="-8" width="10" height="10" rx="2" fill="#d97706" stroke="#451a03" strokeWidth="1" />
+                <circle cx="5" cy="-4" r="3" fill="#dc2626" />
+              </g>
+            )}
           </g>
         </g>
       </svg>

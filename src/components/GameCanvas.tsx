@@ -4,28 +4,16 @@ import { STATIONS, StationConfig } from '../config/stations';
 import { getDistance } from '../utils/math';
 import { BALANCE } from '../config/balance';
 import { getBackpackCapacity } from '../engine/economy';
-import { Lock, Sparkles, Info, X } from 'lucide-react';
+import { Lock, Sparkles } from 'lucide-react';
 import { PixelArtSprite } from './PixelArtSprite';
 import { PixelLog, PixelWater, PixelMilk, PixelPlank, PixelCrate } from './PixelResource';
+import { StationBuildingSprite } from './StationBuildingSprite';
 import { HUD } from './HUD';
-
-interface FloatingEffect {
-  id: string;
-  text: string;
-  x: number;
-  y: number;
-  colorClass: string;
-}
-
-interface FlyingItem {
-  id: string;
-  type: 'wood' | 'plank' | 'crate' | 'coin' | 'water' | 'milk' | 'meat';
-  x: number;
-  y: number;
-  targetX: number;
-  targetY: number;
-  progress: number;
-}
+import { useResourceTransferEffects, FlyingItem } from '../hooks/useResourceTransferEffects';
+import { StationLabel } from './StationLabel';
+import { TipBanner } from './TipBanner';
+import { ITEMS } from '../config/items';
+import { StationStoragePiles } from './StationStoragePiles';
 
 export function GameCanvas() {
   const {
@@ -33,6 +21,8 @@ export function GameCanvas() {
     sawmill,
     crateMachine,
     cowPasture,
+    jamFactory,
+    appleBushes,
     workerEntities,
     money,
     unlockCrateMachine,
@@ -46,10 +36,14 @@ export function GameCanvas() {
   } = useGameStore();
 
   const [hoveredStation, setHoveredStation] = useState<string | null>(null);
-  const [effects, setEffects] = useState<FloatingEffect[]>([]);
   const [lastMoney, setLastMoney] = useState(money);
-  const lastBackpackRef = useRef({ wood: 0, planks: 0, crates: 0, water: 0, milk: 0, meat: 0 });
-  const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([]);
+
+  // Extracted unified resource transfer hook (handles wood, planks, crates, water, milk, meat, apple, honey, jam, honeyJam)
+  const { effects, flyingItems, addEffect, addFlyingItems } = useResourceTransferEffects(
+    player.backpack,
+    player.x,
+    player.y
+  );
 
   // Tutorial / Contextual dynamic helper tips
   const [showTip, setShowTip] = useState(true);
@@ -87,7 +81,7 @@ export function GameCanvas() {
   const [joystickStart, setJoystickStart] = useState<{ x: number; y: number } | null>(null);
   const [joystickCurrent, setJoystickCurrent] = useState<{ x: number; y: number } | null>(null);
 
-  // Synchronize standing trees count with state (to prevent workers stalling if trees are chopped)
+  // Synchronize standing trees count with state
   useEffect(() => {
     const standing = trees.filter(t => t.status === 'normal' || t.status === 'shake').length;
     setTreesStandingCount(standing);
@@ -103,11 +97,9 @@ export function GameCanvas() {
     const board = document.getElementById('game-board');
     if (!board) return { x: 0, y: 0 };
     const rect = board.getBoundingClientRect();
-    const scaleX = 800 / rect.width;
-    const scaleY = 600 / rect.height;
     return {
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY,
+      x: clientX - rect.left,
+      y: clientY - rect.top,
     };
   };
 
@@ -192,277 +184,78 @@ export function GameCanvas() {
       setActiveModal('upgrades');
     } else if (stationId === 'recruitment') {
       setActiveModal('recruitment');
+    } else if (stationId === 'dressingRoom') {
+      setActiveModal('outfit');
     } else if (stationId === 'crateMachine' && !crateMachine.unlocked) {
       if (money >= BALANCE.crateUnlockCost) {
         unlockCrateMachine();
+      }
+    } else if (stationId === 'jamFactory' && !useGameStore.getState().jamFactory.unlocked) {
+      if (money >= 800) {
+        useGameStore.getState().unlockJamFactory();
       }
     }
   };
 
   const capacity = getBackpackCapacity(player.backpackLevel);
-  const totalCarried = player.backpack.wood + player.backpack.planks + player.backpack.crates + player.backpack.water + player.backpack.milk + player.backpack.meat;
-
-  // Particle flying loop
-  useEffect(() => {
-    let lastTime = Date.now();
-    let frameId: number;
-
-    const tickParticles = () => {
-      const now = Date.now();
-      const delta = (now - lastTime) / 1000;
-      lastTime = now;
-
-      setFlyingItems(prev => {
-        return prev
-          .map(item => {
-            const nextProgress = item.progress + delta * 2.5; // fast flying
-            const x = item.x + (item.targetX - item.x) * (nextProgress - item.progress) / (1 - item.progress);
-            const y = item.y + (item.targetY - item.y) * (nextProgress - item.progress) / (1 - item.progress);
-            return {
-              ...item,
-              x,
-              y,
-              progress: nextProgress,
-            };
-          })
-          .filter(item => item.progress < 1);
-      });
-
-      frameId = requestAnimationFrame(tickParticles);
-    };
-
-    frameId = requestAnimationFrame(tickParticles);
-    return () => cancelAnimationFrame(frameId);
-  }, []);
+  const totalCarried = player.backpack.wood + player.backpack.planks + player.backpack.crates + player.backpack.water + player.backpack.milk + player.backpack.meat + (player.backpack.apple || 0) + (player.backpack.honey || 0) + (player.backpack.jam || 0) + (player.backpack.honeyJam || 0);
 
   // Track money changes for popups and flying coins
   useEffect(() => {
     if (money > lastMoney) {
       const diff = money - lastMoney;
-      const newEffect: FloatingEffect = {
+      addEffect({
         id: `money-${Math.random()}`,
         text: `+$${diff} 🪙`,
         x: STATIONS.sellStation.x + (Math.random() * 40 - 20),
         y: STATIONS.sellStation.y - 20,
         colorClass: 'text-[#7bd88f] font-black drop-shadow-[0_2px_5px_rgba(0,0,0,0.8)] text-2xl animate-float-text',
-      };
-      setEffects(prev => [...prev, newEffect]);
-      setTimeout(() => {
-        setEffects(prev => prev.filter(e => e.id !== newEffect.id));
-      }, 1500);
+      });
 
-      // Coins flying
       const coinCount = Math.min(8, Math.ceil(diff / 10));
+      const coins: FlyingItem[] = [];
       for (let i = 0; i < coinCount; i++) {
-        setTimeout(() => {
-          setFlyingItems(prev => [
-            ...prev,
-            {
-              id: `coin-${Math.random()}`,
-              type: 'coin',
-              x: STATIONS.sellStation.x + (Math.random() * 20 - 10),
-              y: STATIONS.sellStation.y + (Math.random() * 20 - 10),
-              targetX: player.x,
-              targetY: player.y,
-              progress: 0,
-            }
-          ]);
-        }, i * 80);
+        coins.push({
+          id: `coin-${Math.random()}`,
+          type: 'coin',
+          x: STATIONS.sellStation.x + (Math.random() * 20 - 10),
+          y: STATIONS.sellStation.y + (Math.random() * 20 - 10),
+          targetX: player.x,
+          targetY: player.y,
+          progress: 0,
+        });
       }
+      addFlyingItems(coins);
     }
     setLastMoney(money);
-  }, [money, lastMoney, player.x, player.y]);
+  }, [money, lastMoney, player.x, player.y, addEffect, addFlyingItems]);
 
-  // Track item pickup changes for flyings & popups
+  // Dynamic Viewport size measurement for responsive desktop / mobile portrait mode
+  const [boardSize, setBoardSize] = useState({ width: 800, height: 600 });
+
   useEffect(() => {
-    const lastBp = lastBackpackRef.current;
-    const dWood = player.backpack.wood - lastBp.wood;
-    const dPlanks = player.backpack.planks - lastBp.planks;
-    const dCrates = player.backpack.crates - lastBp.crates;
-    const dWater = player.backpack.water - lastBp.water;
-    const dMilk = player.backpack.milk - lastBp.milk;
-    const dMeat = player.backpack.meat - lastBp.meat;
-
-    const newEffects: FloatingEffect[] = [];
-
-    if (dWood > 0) {
-      newEffects.push({
-        id: `wood-${Math.random()}`,
-        text: `+${dWood} 🪵`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-[#e0b878] font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-    } else if (dWood < 0) {
-      // Wood flying to Sawmill Input (440, 850)
-      for (let i = 0; i < Math.abs(dWood); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-wood-${Math.random()}`, type: 'wood', x: player.x, y: player.y, targetX: 440, targetY: 850, progress: 0 }
-        ]);
+    const handleResize = () => {
+      const board = document.getElementById('game-board');
+      if (board) {
+        const rect = board.getBoundingClientRect();
+        setBoardSize({ width: rect.width || 800, height: rect.height || 600 });
       }
-    }
-
-    if (dPlanks > 0) {
-      newEffects.push({
-        id: `plank-${Math.random()}`,
-        text: `+${dPlanks} 🧱`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-[#e0b878] font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-      // Plank flying from Sawmill Output (560, 850)
-      for (let i = 0; i < dPlanks; i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `col-plank-${Math.random()}`, type: 'plank', x: 560, y: 850, targetX: player.x, targetY: player.y, progress: 0 }
-        ]);
-      }
-    } else if (dPlanks < 0) {
-      // Plank flying to Crate Machine Input (890, 850)
-      for (let i = 0; i < Math.abs(dPlanks); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-plank-${Math.random()}`, type: 'plank', x: player.x, y: player.y, targetX: 890, targetY: 850, progress: 0 }
-        ]);
-      }
-    }
-
-    if (dCrates > 0) {
-      newEffects.push({
-        id: `crate-${Math.random()}`,
-        text: `+${dCrates} 📦`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-[#7bd88f] font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-      // Crate flying from Crate Machine Output (1010, 850)
-      for (let i = 0; i < dCrates; i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `col-crate-${Math.random()}`, type: 'crate', x: 1010, y: 850, targetX: player.x, targetY: player.y, progress: 0 }
-        ]);
-      }
-    } else if (dCrates < 0) {
-      // Crate flying to Sell Station (1350, 600)
-      for (let i = 0; i < Math.abs(dCrates); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-crate-${Math.random()}`, type: 'crate', x: player.x, y: player.y, targetX: 1350, targetY: 600, progress: 0 }
-        ]);
-      }
-    }
-
-    if (dWater > 0) {
-      newEffects.push({
-        id: `water-${Math.random()}`,
-        text: `+${dWater} 💧`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-[#60a5fa] font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-      // Water flying from Water Well (350, 250)
-      for (let i = 0; i < dWater; i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `col-water-${Math.random()}`, type: 'water', x: 350, y: 250, targetX: player.x, targetY: player.y, progress: 0 }
-        ]);
-      }
-    } else if (dWater < 0) {
-      // Water flying to Cow Pasture (900, 220)
-      for (let i = 0; i < Math.abs(dWater); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-water-${Math.random()}`, type: 'water', x: player.x, y: player.y, targetX: 900, targetY: 220, progress: 0 }
-        ]);
-      }
-    }
-
-    if (dMilk > 0) {
-      newEffects.push({
-        id: `milk-${Math.random()}`,
-        text: `+${dMilk} 🥛`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-zinc-100 font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-      // Milk flying from Cow Pasture Output (1000, 220)
-      for (let i = 0; i < dMilk; i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `col-milk-${Math.random()}`, type: 'milk', x: 1000, y: 220, targetX: player.x, targetY: player.y, progress: 0 }
-        ]);
-      }
-    } else if (dMilk < 0) {
-      // Milk flying to Sell Station (1350, 600)
-      for (let i = 0; i < Math.abs(dMilk); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-milk-${Math.random()}`, type: 'milk', x: player.x, y: player.y, targetX: 1350, targetY: 600, progress: 0 }
-        ]);
-      }
-    }
-
-    if (dMeat > 0) {
-      newEffects.push({
-        id: `meat-${Math.random()}`,
-        text: `+${dMeat} 🥩`,
-        x: player.x,
-        y: player.y - 30,
-        colorClass: 'text-rose-400 font-black text-lg drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] animate-float-text',
-      });
-    } else if (dMeat < 0) {
-      // Meat flying to Sell Station (1350, 600)
-      for (let i = 0; i < Math.abs(dMeat); i++) {
-        setFlyingItems(prev => [
-          ...prev,
-          { id: `dep-meat-${Math.random()}`, type: 'meat', x: player.x, y: player.y, targetX: 1350, targetY: 600, progress: 0 }
-        ]);
-      }
-    }
-
-    if (newEffects.length > 0) {
-      setEffects(prev => [...prev, ...newEffects]);
-      newEffects.forEach(ne => {
-        setTimeout(() => {
-          setEffects(prev => prev.filter(e => e.id !== ne.id));
-        }, 1500);
-      });
-    }
-
-    lastBackpackRef.current = {
-      wood: player.backpack.wood,
-      planks: player.backpack.planks,
-      crates: player.backpack.crates,
-      water: player.backpack.water,
-      milk: player.backpack.milk,
-      meat: player.backpack.meat,
     };
-  }, [
-    player.backpack.wood,
-    player.backpack.planks,
-    player.backpack.crates,
-    player.backpack.water,
-    player.backpack.milk,
-    player.backpack.meat,
-    player.x,
-    player.y
-  ]);
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
-  // Viewport camera logic based on player coordinates (1500x1100 map boundaries)
-  const VIEWPORT_WIDTH = 800;
-  const VIEWPORT_HEIGHT = 600;
+  const VIEWPORT_WIDTH = boardSize.width;
+  const VIEWPORT_HEIGHT = boardSize.height;
 
-  let camX = VIEWPORT_WIDTH / 2 - player.x;
-  let camY = VIEWPORT_HEIGHT / 2 - player.y;
-
-  camX = Math.min(0, Math.max(VIEWPORT_WIDTH - 1500, camX));
-  camY = Math.min(0, Math.max(VIEWPORT_HEIGHT - 1100, camY));
+  const camX = VIEWPORT_WIDTH / 2 - player.x;
+  const camY = VIEWPORT_HEIGHT / 2 - player.y;
 
   return (
-    <div className="w-full flex justify-center py-4 px-2">
+    <div className="w-full h-full flex justify-center items-center overflow-hidden">
       <div 
-        className="relative w-full max-w-[800px] aspect-[4/3] bg-[#1a2d1f] rounded-3xl border-[8px] border-[#293d30] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden select-none cursor-pointer"
+        className="w-full h-full bg-[#0a120b] border-[4px] sm:border-[6px] border-[#293d30] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden select-none cursor-pointer relative"
         style={{ imageRendering: 'pixelated' }}
         id="game-board"
         onMouseDown={(e) => handlePointerDown(e.clientX, e.clientY, e)}
@@ -472,7 +265,7 @@ export function GameCanvas() {
           }
         }}
       >
-        {/* VIEWPORT CAMERA WORLD WRAPPER */}
+        {/* VIEWPORT CAMERA WORLD WRAPPER - 1x Ultra Smooth Rendering */}
         <div 
           id="game-world"
           className="absolute inset-0 pointer-events-none"
@@ -482,8 +275,8 @@ export function GameCanvas() {
             transform: `translate(${camX}px, ${camY}px)`,
           }}
         >
-          {/* Organic Ground & Gridless Terrain Style */}
-          <div className="absolute inset-0 bg-[#1e2f23]">
+          {/* Organic Ground & Gridless Terrain Style with 200px Abyss Waterfall Border Frame */}
+          <div className="absolute -inset-[200px] bg-[#0c160e]">
             {/* Subtle grass particles background style */}
             <div className="absolute inset-0 opacity-15" style={{
               backgroundImage: 'radial-gradient(#142218 15%, transparent 15%), radial-gradient(#142218 15%, transparent 15%)',
@@ -491,19 +284,55 @@ export function GameCanvas() {
               backgroundSize: '16px 16px'
             }} />
 
-            <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <svg className="absolute inset-0 w-full h-full" xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 1900 1500">
               <defs>
                 <linearGradient id="river-grad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.8" />
-                  <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.8" />
+                  <stop offset="0%" stopColor="#2563eb" stopOpacity="0.9" />
+                  <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.9" />
                 </linearGradient>
-                <linearGradient id="sand-grad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#eab308" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#ca8a04" stopOpacity="0.25" />
+                <linearGradient id="waterfall-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.9" />
+                  <stop offset="80%" stopColor="#60a5fa" stopOpacity="0.95" />
+                  <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+                </linearGradient>
+                <linearGradient id="abyss-gradient" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#050a06" />
+                  <stop offset="100%" stopColor="#0d1810" />
                 </linearGradient>
               </defs>
 
-              {/* Dynamic Winding Natural Rivers */}
+              {/* Main Playable Island Ground (1500x1100) */}
+              <rect x="0" y="0" width="1500" height="1100" fill="#1e2f23" rx="24" ry="24" />
+
+              {/* 200px Outer Abyss & Mountain Precipice Borders */}
+              <path d="M -200,-200 L 1700,-200 L 1700,1300 L -200,1300 Z M 0,0 L 0,1100 L 1500,1100 L 1500,0 Z" fill="url(#abyss-gradient)" />
+              {/* Cliff Edge Shadows & Highlights */}
+              <rect x="0" y="0" width="1500" height="1100" fill="none" stroke="#060c07" strokeWidth="20" rx="24" opacity="0.8" />
+              <rect x="0" y="0" width="1500" height="1100" fill="none" stroke="#344e3b" strokeWidth="4" rx="24" opacity="0.6" />
+
+              {/* Dramatic Abyss Waterfalls Spilling off Map Border */}
+              <path 
+                d="M 130,480 C 80,660 -20,780 40,950 C 70,1020 40,1150 -180,1250" 
+                fill="none" 
+                stroke="url(#waterfall-grad)" 
+                strokeWidth="46" 
+                strokeLinecap="round" 
+              />
+              <path 
+                d="M -180,1250 L -200,1300" 
+                fill="none" 
+                stroke="#ffffff" 
+                strokeWidth="50" 
+                strokeDasharray="8 12" 
+                opacity="0.9" 
+                className="animate-[dash_1s_linear_infinite]"
+              />
+
+              {/* Water Mist & Spray Particles at Abyss Waterfall Foot */}
+              <circle cx="-160" cy="1230" r="30" fill="#ffffff" opacity="0.35" className="animate-pulse" />
+              <circle cx="-140" cy="1250" r="22" fill="#93c5fd" opacity="0.4" className="animate-pulse" />
+
+              {/* Dynamic Winding Natural Rivers inside island */}
               <path 
                 d="M -50,150 C 100,180 180,300 130,480 C 80,660 -20,780 40,950 C 70,1020 40,1150 -50,1180" 
                 fill="none" 
@@ -521,36 +350,42 @@ export function GameCanvas() {
                 opacity="0.35"
               />
 
-              {/* Irregular pseudomorphic clearing paths/trails on the grass (No sharp frames!) */}
-              {/* Forest area */}
-              <path d="M 50,110 Q 150,80 250,120 Q 280,220 220,300 Q 120,320 60,260 Q 30,180 50,110 Z" fill="#14261b" opacity="0.75" />
-              {/* Water Well area */}
-              <path d="M 280,210 Q 350,180 420,220 Q 450,290 390,340 Q 310,340 280,290 Q 260,240 280,210 Z" fill="#1b2e23" opacity="0.6" />
-              {/* Cow pasture patch */}
-              <path d="M 830,160 Q 950,130 1060,170 Q 1100,250 1040,310 Q 930,340 850,300 Q 800,240 830,160 Z" fill="#2d281a" opacity="0.5" />
-              {/* Sawmill chip yard */}
-              <path d="M 390,790 Q 500,750 610,780 Q 640,860 580,930 Q 480,950 410,910 Q 360,850 390,790 Z" fill="#45311e" opacity="0.55" />
-              {/* Crate Machine factory patch */}
-              <path d="M 820,790 Q 950,760 1060,800 Q 1090,870 1030,940 Q 910,960 840,910 Q 800,850 820,790 Z" fill="#2c2d30" opacity="0.6" />
-              {/* Sell Market courtyard */}
-              <path d="M 1220,520 Q 1350,480 1460,530 Q 1480,620 1420,690 Q 1300,710 1240,650 Q 1190,590 1220,520 Z" fill="#3a2b1f" opacity="0.6" />
-              {/* Recruitment clearing */}
-              <path d="M 640,430 Q 750,400 850,440 Q 880,510 820,570 Q 700,590 650,540 Q 610,490 640,430 Z" fill="#2d221c" opacity="0.5" />
+              {/* Irregular organic clearings under key production stations */}
+              {/* Forest Base Area */}
+              <path d="M 40,100 C 140,70 260,110 240,240 C 210,320 90,310 50,250 C 20,180 40,100 40,100 Z" fill="#14261b" opacity="0.75" />
+              {/* Water Well Patch */}
+              <path d="M 270,200 C 350,170 430,210 440,290 C 400,340 300,340 270,280 C 250,230 270,200 270,200 Z" fill="#1b2e23" opacity="0.65" />
+              {/* Cow Pasture Patch */}
+              <path d="M 830,150 C 950,120 1080,160 1060,290 C 960,340 840,320 820,250 C 800,180 830,150 830,150 Z" fill="#2d281a" opacity="0.6" />
+              {/* Sawmill Yard */}
+              <path d="M 380,780 C 500,740 620,770 600,920 C 490,960 390,920 370,850 C 350,800 380,780 380,780 Z" fill="#45311e" opacity="0.6" />
+              {/* Crate Factory Yard */}
+              <path d="M 820,780 C 960,750 1080,790 1050,930 C 920,970 820,930 800,850 C 790,800 820,780 820,780 Z" fill="#2c2d30" opacity="0.65" />
+              {/* Sell Market Courtyard */}
+              <path d="M 1200,500 C 1350,460 1480,510 1450,680 C 1320,720 1210,670 1200,590 C 1180,540 1200,500 1200,500 Z" fill="#3a2b1f" opacity="0.65" />
+              {/* Recruitment Guild Clearing */}
+              <path d="M 630,420 C 760,390 870,430 840,560 C 710,600 630,550 630,480 Z" fill="#2d221c" opacity="0.6" />
 
-              {/* Natural Organic Trails Connecting Everything */}
+              {/* Natural Organic Bezier Trails Connecting All Facilities Smoothly */}
               {[
-                "M 150,200 Q 250,225 350,250", // Forest to Water Well
-                "M 350,250 Q 550,360 750,480", // Water Well to Recruitment
-                "M 750,480 Q 850,350 950,220", // Recruitment to Cow Pasture
-                "M 150,200 Q 320,525 500,850", // Forest to Sawmill
-                "M 500,850 H 950",             // Sawmill to Crate Machine
-                "M 950,850 Q 1150,725 1350,600",// Crate Machine to Sell Station
-                "M 750,480 Q 1050,540 1350,600" // Recruitment to Sell Station
+                "M 150,200 C 230,190 280,220 350,250", // Forest -> Water Well
+                "M 350,250 C 480,310 610,400 750,480", // Water Well -> Recruitment
+                "M 750,480 C 830,390 880,300 950,220", // Recruitment -> Cow Pasture
+                "M 150,200 C 200,420 360,650 500,850", // Forest -> Sawmill
+                "M 500,850 C 650,890 800,890 950,850", // Sawmill -> Crate Machine
+                "M 950,850 C 1120,830 1260,740 1350,600",// Crate Machine -> Sell Station
+                "M 750,480 C 950,500 1180,530 1350,600", // Recruitment -> Sell Station
+                "M 950,220 C 1120,200 1230,180 1300,200"  // Cow Pasture -> Upgrades Workshop
               ].map((d, index) => (
                 <g key={index}>
-                  <path d={d} fill="none" stroke="#16120e" strokeWidth="22" strokeLinecap="round" opacity="0.3" />
-                  <path d={d} fill="none" stroke="#664d35" strokeWidth="14" strokeLinecap="round" />
-                  <path d={d} fill="none" stroke="#8c6c4f" strokeWidth="6" strokeLinecap="round" strokeDasharray="30 20" opacity="0.5" />
+                  {/* Outer dirt path shadow */}
+                  <path d={d} fill="none" stroke="#16120e" strokeWidth="26" strokeLinecap="round" opacity="0.35" />
+                  {/* Natural dirt trail */}
+                  <path d={d} fill="none" stroke="#664d35" strokeWidth="16" strokeLinecap="round" />
+                  {/* Inner worn cobblestone path core */}
+                  <path d={d} fill="none" stroke="#8c6c4f" strokeWidth="8" strokeLinecap="round" strokeDasharray="18 12" opacity="0.75" />
+                  {/* Flowing particle animation lights on resource trails */}
+                  <path d={d} fill="none" stroke="#fef08a" strokeWidth="3" strokeLinecap="round" strokeDasharray="10 30" opacity="0.8" className="animate-[dash_6s_linear_infinite]" />
                 </g>
               ))}
 
@@ -607,13 +442,13 @@ export function GameCanvas() {
               } else if (distOutput < 55) {
                 activeLabel = '📦 拿取木箱';
               }
-            } else if (station.id === 'cowPasture') {
-              const distInput = getDistance(player.x, player.y, 900, 220);
-              const distOutput = getDistance(player.x, player.y, 1000, 220);
+            } else if (station.id === 'jamFactory' && jamFactory.unlocked) {
+              const distInput = getDistance(player.x, player.y, 100, 550);
+              const distOutput = getDistance(player.x, player.y, 200, 550);
               if (distInput < 55) {
-                activeLabel = '💧 給水餵牛';
+                activeLabel = '🍎/🍯 投入果實與蜂蜜';
               } else if (distOutput < 55) {
-                activeLabel = '🥛 拿取牛奶';
+                activeLabel = '🫙/🏺 拿取釀造果醬';
               }
             }
 
@@ -637,15 +472,12 @@ export function GameCanvas() {
               >
                 {/* Visual Proximity Interaction Popups */}
                 {(near || hoveredStation === station.id) && (
-                  <div className="absolute -top-16 z-40 bg-zinc-950/95 text-zinc-100 text-xl px-4 py-2 rounded-xl border-2 border-emerald-800 shadow-[0_8px_20px_rgba(0,0,0,0.7)] font-sans font-black text-center whitespace-nowrap animate-bounce">
-                    {isLockedCrate ? (
-                      <span className="flex items-center gap-1.5 text-amber-400 font-bold">
-                        <Lock className="w-5 h-5 text-red-500" /> 解鎖裝箱廠 ($500)
-                      </span>
-                    ) : (
-                      <span>{activeLabel}</span>
-                    )}
-                  </div>
+                  <StationLabel
+                    station={station}
+                    activeLabel={activeLabel}
+                    isLocked={isLockedCrate}
+                    lockCost={500}
+                  />
                 )}
 
                 {/* Locked representation */}
@@ -659,217 +491,80 @@ export function GameCanvas() {
                   </div>
                 ) : (
                   <>
-                    {/* --- FOREST INTERACTIVE CAMP RENDER --- */}
-                    {station.id === 'forest' && (
-                      <div className="relative w-full h-full flex items-center justify-center pointer-events-none">
-                        <div className="bg-emerald-950/80 border-2 border-emerald-800/60 px-4 py-1.5 rounded-xl text-emerald-300 text-lg font-black font-sans shadow-lg">
-                          ⛺ 林木大本營
-                        </div>
+                    {/* --- 3D ISOMETRIC BUILDING VISUAL SPRITE --- */}
+                    <div className="relative w-full h-full flex flex-col items-center justify-between p-1">
+                      {/* Station Header Label */}
+                      <div className="text-xs sm:text-sm font-black text-amber-100 bg-black/75 px-2.5 py-0.5 rounded-full border border-white/10 shadow-md whitespace-nowrap z-20">
+                        {station.name.split(' ')[0]} {station.id === 'sawmill' ? `Lv.${sawmill.level}` : station.id === 'crateMachine' ? `Lv.${crateMachine.level}` : station.id === 'cowPasture' ? `Lv.${cowPasture.level}` : ''}
                       </div>
-                    )}
 
-                    {/* --- WATER WELL STATION RENDER --- */}
-                    {station.id === 'waterWell' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-black text-sky-400">汲水井</div>
-                        {/* Custom 3D isometric styled stone well */}
-                        <div className="relative w-16 h-16 flex items-center justify-center">
-                          <svg width="48" height="48" viewBox="0 0 48 48" className="overflow-visible">
-                            {/* Base shadow */}
-                            <ellipse cx="24" cy="44" rx="16" ry="4" fill="rgba(0,0,0,0.3)" />
-                            {/* Stone cylinder blocks */}
-                            <rect x="12" y="26" width="24" height="14" rx="2" fill="#71717a" stroke="#3f3f46" strokeWidth="1.2" />
-                            <rect x="10" y="24" width="28" height="4" rx="1" fill="#a1a1aa" />
-                            {/* Wooden pillars */}
-                            <rect x="15" y="10" width="2" height="14" fill="#78350f" />
-                            <rect x="31" y="10" width="2" height="14" fill="#78350f" />
-                            {/* Wooden roof */}
-                            <polygon points="24,2 6,12 42,12" fill="#451a03" stroke="#1c0d02" strokeWidth="1" />
-                            {/* Hanging bucket inside well */}
-                            <rect x="22" y="16" width="4" height="5" fill="#a1a1aa" />
-                            <line x1="24" y1="10" x2="24" y2="16" stroke="#d97706" strokeWidth="0.8" />
-                          </svg>
-                        </div>
-                        <span className="text-xl">🚰</span>
+                      {/* Isometric Vector Building Asset */}
+                      <div className="relative w-20 h-20 flex items-center justify-center">
+                        <StationBuildingSprite
+                          stationId={station.id}
+                          level={station.id === 'sawmill' ? sawmill.level : station.id === 'crateMachine' ? crateMachine.level : station.id === 'cowPasture' ? cowPasture.level : 1}
+                          isProcessing={station.id === 'sawmill' ? sawmill.isProcessing : station.id === 'crateMachine' ? crateMachine.isProcessing : false}
+                          unlocked={station.id === 'crateMachine' ? crateMachine.unlocked : true}
+                        />
                       </div>
-                    )}
 
-                    {/* --- COW PASTURE RENDER --- */}
-                    {station.id === 'cowPasture' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-black text-amber-200">牧牛牧場 Lv.{cowPasture.level}</div>
-                        {/* The Cow! */}
-                        <div className="relative w-20 h-14 flex items-center justify-center">
-                          <div className="text-5xl animate-[bounce_1.4s_ease-in-out_infinite] transform scale-x-[-1]">🐄</div>
-                        </div>
+                      {/* --- RESOURCE INPUT/OUTPUT PILES OVERLAY (UNIFIED STATION STORAGE PILES) --- */}
+                      {station.id === 'cowPasture' && (
+                        <StationStoragePiles
+                          inputs={[{ type: 'water', count: cowPasture.waterInput }]}
+                          outputs={[{ type: 'milk', count: cowPasture.milkOutput }]}
+                          progress={cowPasture.progress}
+                          progressBarColor="bg-amber-300"
+                        />
+                      )}
 
-                        {/* Pile of Water & Milk on the Ground next to Cow */}
-                        <div className="absolute inset-0 pointer-events-none">
-                          {/* Water Input (Left bucket stack) */}
-                          {Array.from({ length: Math.min(8, cowPasture.waterInput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute" style={{ left: `${-35 + col * 12}px`, top: `${45 - row * 6}px`, zIndex: row }}>
-                                <PixelWater />
-                              </div>
-                            );
-                          })}
-                          {/* Milk Output (Right bottle stack) */}
-                          {Array.from({ length: Math.min(8, cowPasture.milkOutput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute animate-pulse" style={{ right: `${-35 + col * 12}px`, top: `${45 - row * 6}px`, zIndex: row }}>
-                                <PixelMilk />
-                              </div>
-                            );
-                          })}
-                        </div>
+                      {station.id === 'sawmill' && (
+                        <StationStoragePiles
+                          inputs={[{ type: 'wood', count: sawmill.woodInput }]}
+                          outputs={[{ type: 'plank', count: sawmill.plankOutput }]}
+                          progress={sawmill.progress}
+                          progressBarColor="bg-amber-500"
+                        />
+                      )}
 
-                        <div className="flex justify-between w-full bg-black/65 px-2 py-0.5 rounded-lg text-xs font-mono font-bold text-amber-200">
-                          <span>💧 {cowPasture.waterInput}</span>
-                          <span>🥛 {cowPasture.milkOutput}</span>
-                        </div>
-                      </div>
-                    )}
+                      {station.id === 'crateMachine' && (
+                        <StationStoragePiles
+                          inputs={[{ type: 'plank', count: crateMachine.plankInput }]}
+                          outputs={[{ type: 'crate', count: crateMachine.crateOutput }]}
+                          progress={crateMachine.progress}
+                          progressBarColor="bg-orange-500"
+                        />
+                      )}
 
-                    {/* --- SAWMILL FACILITY --- */}
-                    {station.id === 'sawmill' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-sans font-black text-amber-300">鋸木廠 Lv.{sawmill.level}</div>
+                      {station.id === 'jamFactory' && (
+                        <StationStoragePiles
+                          inputs={[
+                            { type: 'apple', count: jamFactory.appleInput },
+                            { type: 'honey', count: jamFactory.honeyInput },
+                          ]}
+                          outputs={[
+                            { type: 'jam', count: jamFactory.jamOutput },
+                            { type: 'honeyJam', count: jamFactory.honeyJamOutput },
+                          ]}
+                          progress={jamFactory.progress}
+                          progressBarColor="bg-rose-500"
+                        />
+                      )}
 
-                        {/* Animated Circular Saw Blade representation */}
-                        <div className="relative w-12 h-12 flex items-center justify-center my-0.5">
-                          <svg 
-                            width="32" 
-                            height="32" 
-                            viewBox="0 0 32 32" 
-                            className={`${sawmill.isProcessing ? 'animate-[spin-fast_0.2s_linear_infinite]' : 'animate-spin-slow'}`}
-                          >
-                            <circle cx="16" cy="16" r="12" fill="#71717a" stroke="#27272a" strokeWidth="1" />
-                            <polygon points="16,2 18,6 16,6" fill="#18181b" />
-                            <polygon points="30,16 26,18 26,16" fill="#18181b" />
-                            <polygon points="16,30 14,26 16,26" fill="#18181b" />
-                            <polygon points="2,16 6,14 6,16" fill="#18181b" />
-                            <circle cx="16" cy="16" r="3" fill="#e4e4e7" />
-                          </svg>
-                          {sawmill.isProcessing && (
-                            <div className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
-                          )}
-                        </div>
-
-                        {/* Stacking Wood & Planks on Ground */}
-                        <div className="absolute inset-0 pointer-events-none">
-                          {/* Wood input stack on Left */}
-                          {Array.from({ length: Math.min(8, sawmill.woodInput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute" style={{ left: `${-38 + col * 12}px`, top: `${40 - row * 6}px`, zIndex: row }}>
-                                <PixelLog />
-                              </div>
-                            );
-                          })}
-                          {/* Planks output stack on Right */}
-                          {Array.from({ length: Math.min(8, sawmill.plankOutput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute animate-pulse" style={{ right: `${-38 + col * 12}px`, top: `${40 - row * 6}px`, zIndex: row }}>
-                                <PixelPlank />
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <div className="w-full bg-black/65 py-0.5 px-2 rounded-lg text-xs text-center border border-amber-900/30">
-                          <div className="flex justify-between text-amber-300 font-mono font-bold">
-                            <span>🪵 {sawmill.woodInput}</span>
-                            <span>🧱 {sawmill.plankOutput}</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-0.5">
-                            <div className="h-full bg-amber-400 transition-all duration-100 ease-linear" style={{ width: `${sawmill.progress}%` }} />
+                      {station.id === 'sellStation' && (
+                        <div className="w-full bg-black/75 py-0.5 px-1 rounded-lg text-[10px] font-mono text-green-400 font-black border border-green-900/30 text-center leading-tight whitespace-nowrap z-20">
+                          <div className="flex gap-x-1.5 justify-center flex-wrap">
+                            {Object.values(ITEMS)
+                              .filter((item) => item.sellPrice > 0)
+                              .map((item) => (
+                                <span key={item.id} className={item.textColorClass}>
+                                  {item.emoji}${item.sellPrice}
+                                </span>
+                              ))}
                           </div>
                         </div>
-                      </div>
-                    )}
-
-                    {/* --- CRATE MACHINE FACILITY --- */}
-                    {station.id === 'crateMachine' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-sans font-black text-orange-300">裝箱廠 Lv.{crateMachine.level}</div>
-                        <div className="relative w-12 h-10 flex items-center justify-center">
-                          <span className={`text-4xl ${crateMachine.isProcessing ? 'animate-bounce' : ''}`}>⚙️</span>
-                        </div>
-
-                        {/* Stacking Planks & Crates on Ground */}
-                        <div className="absolute inset-0 pointer-events-none">
-                          {/* Planks Input Left */}
-                          {Array.from({ length: Math.min(8, crateMachine.plankInput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute" style={{ left: `${-38 + col * 12}px`, top: `${40 - row * 6}px`, zIndex: row }}>
-                                <PixelPlank />
-                              </div>
-                            );
-                          })}
-                          {/* Crates Output Right */}
-                          {Array.from({ length: Math.min(8, crateMachine.crateOutput) }).map((_, i) => {
-                            const row = Math.floor(i / 3);
-                            const col = i % 3;
-                            return (
-                              <div key={i} className="absolute animate-pulse" style={{ right: `${-38 + col * 12}px`, top: `${40 - row * 6}px`, zIndex: row }}>
-                                <PixelCrate />
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <div className="w-full bg-black/65 py-0.5 px-2 rounded-lg text-xs text-center border border-orange-900/30">
-                          <div className="flex justify-between text-orange-300 font-mono font-bold">
-                            <span>🧱 {crateMachine.plankInput}</span>
-                            <span>📦 {crateMachine.crateOutput}</span>
-                          </div>
-                          <div className="w-full h-1.5 bg-zinc-950 rounded-full overflow-hidden mt-0.5">
-                            <div className="h-full bg-orange-500 transition-all duration-100 ease-linear" style={{ width: `${crateMachine.progress}%` }} />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Sell Station */}
-                    {station.id === 'sellStation' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-black text-green-300">出售販售部</div>
-                        <div className="text-4xl animate-pulse">🏪</div>
-                        <div className="w-full bg-black/75 py-1 px-2 rounded-lg text-[10px] font-mono text-green-400 font-black border border-green-900/30 text-center leading-tight whitespace-nowrap">
-                          <div className="flex gap-x-2 justify-center">
-                            <span>🧱$6</span>
-                            <span>📦$18</span>
-                            <span>🥛$30</span>
-                            <span>🥩$45</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    {station.id === 'upgrades' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-black text-blue-300">升級工坊</div>
-                        <div className="text-4xl animate-[spin_4s_linear_infinite]">🛠️</div>
-                        <span className="text-xs font-black text-blue-400">點擊開啟</span>
-                      </div>
-                    )}
-
-                    {/* --- RECRUITMENT CAMP --- */}
-                    {station.id === 'recruitment' && (
-                      <div className="relative w-full h-full flex flex-col items-center justify-between p-2">
-                        <div className="text-lg font-black text-purple-300">招募中心</div>
-                        <div className="text-4xl animate-bounce">⛺</div>
-                        <span className="text-xs font-black text-purple-400">點擊招募</span>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </>
                 )}
               </div>
@@ -978,6 +673,45 @@ export function GameCanvas() {
             );
           })}
 
+          {/* --- APPLE BUSHES LAYER --- */}
+          {(appleBushes || []).map((bush) => (
+            <div
+              key={bush.id}
+              className="absolute"
+              style={{
+                left: `${bush.x - 20}px`,
+                top: `${bush.y - 20}px`,
+                width: '40px',
+                height: '40px',
+                zIndex: Math.floor(bush.y / 10),
+              }}
+            >
+              <div className="relative w-10 h-10 flex items-center justify-center select-none pointer-events-none" style={{ imageRendering: 'pixelated' }}>
+                <svg width="36" height="36" viewBox="0 0 36 36" className="overflow-visible">
+                  {/* Bush Shadow */}
+                  <rect x="4" y="28" width="28" height="4" fill="rgba(0,0,0,0.3)" />
+                  {/* Bush Trunk */}
+                  <rect x="16" y="22" width="4" height="8" fill="#5c2e0b" stroke="#311603" strokeWidth="0.8" />
+                  {/* Leaves Foliage */}
+                  <circle cx="18" cy="16" r="14" fill="#15803d" stroke="#14532d" strokeWidth="1.2" />
+                  <circle cx="14" cy="12" r="8" fill="#22c55e" />
+                  <circle cx="22" cy="12" r="6" fill="#4ade80" opacity="0.6" />
+                  
+                  {/* Red Apples on Bush */}
+                  {bush.hasFruit && (
+                    <g>
+                      <circle cx="12" cy="16" r="3" fill="#dc2626" stroke="#991b1b" strokeWidth="0.5" />
+                      <circle cx="11" cy="15" r="0.8" fill="#ffffff" />
+                      <circle cx="24" cy="18" r="3.5" fill="#dc2626" stroke="#991b1b" strokeWidth="0.5" />
+                      <circle cx="23" cy="17" r="0.8" fill="#ffffff" />
+                      <circle cx="18" cy="22" r="2.8" fill="#dc2626" stroke="#991b1b" strokeWidth="0.5" />
+                    </g>
+                  )}
+                </svg>
+              </div>
+            </div>
+          ))}
+
           {/* --- GROUND ITEMS LAYER --- */}
           {(groundItems || []).map((item) => {
             let itemEmoji = '🪵';
@@ -987,35 +721,93 @@ export function GameCanvas() {
             if (item.type === 'crate') { itemEmoji = '📦'; color = 'bg-amber-600/90 border-amber-800'; }
             if (item.type === 'water') { itemEmoji = '💧'; color = 'bg-sky-500/90 border-sky-700'; }
             if (item.type === 'milk') { itemEmoji = '🥛'; color = 'bg-zinc-100/90 border-zinc-300 text-zinc-900'; }
+            if (item.type === 'apple') { itemEmoji = '🍎'; color = 'bg-red-500/90 border-red-700'; }
+            if (item.type === 'honey') { itemEmoji = '🍯'; color = 'bg-amber-500/90 border-amber-700'; }
+            if (item.type === 'jam') { itemEmoji = '🫙'; color = 'bg-rose-600/90 border-rose-800'; }
+            if (item.type === 'honeyJam') { itemEmoji = '🏺'; color = 'bg-yellow-400/90 border-yellow-600'; }
+
+            // Triangle stacking formation for items (max 50 per pile) - BUILT FROM BOTTOM UP
+            const maxRender = Math.min(50, item.amount);
+            const items: { x: number; y: number; zIndex: number }[] = [];
+            
+            // Generate triangle/pyramid positions - bottom up
+            const itemSpacing = 8;
+            const rowSpacing = 6;
+            const baseY = 0; // bottom row Y position
+            const maxRows = 10;
+            
+            // Calculate how many rows and items per row
+            let remainingItems = maxRender;
+            const rowsData: { itemsInRow: number; rowIndex: number }[] = [];
+            
+            for (let row = maxRows - 1; row >= 0 && remainingItems > 0; row--) {
+              const maxItemsInRow = row + 1;
+              const itemsInRow = Math.min(maxItemsInRow, remainingItems);
+              rowsData.push({ itemsInRow, rowIndex: row });
+              remainingItems -= itemsInRow;
+            }
+            
+            // Now assign positions - first items go to bottom rows
+            let itemIndex = 0;
+            for (const rowData of rowsData) {
+              const row = rowData.rowIndex;
+              const itemsInRow = rowData.itemsInRow;
+              const rowWidth = (itemsInRow - 1) * itemSpacing;
+              const rowStartX = -rowWidth / 2;
+              const y = baseY - (maxRows - 1 - row) * rowSpacing;
+              
+              for (let col = 0; col < itemsInRow; col++) {
+                items.push({
+                  x: rowStartX + col * itemSpacing,
+                  y: y,
+                  zIndex: Math.floor(item.y / 10) - 1 + row,
+                });
+                itemIndex++;
+              }
+            }
 
             return (
               <div
                 key={item.id}
-                className="absolute flex flex-col items-center justify-center pointer-events-none select-none"
+                className="absolute pointer-events-none select-none"
                 style={{
-                  left: `${item.x - 20}px`,
-                  top: `${item.y - 20}px`,
+                  left: `${item.x}px`,
+                  top: `${item.y}px`,
                   width: '40px',
                   height: '40px',
                   zIndex: Math.floor(item.y / 10) - 1,
                 }}
               >
-                {/* Floating item emoji with shadow and bounce */}
-                <div 
-                  className="relative text-3xl select-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)] animate-bounce" 
-                  style={{ animationDuration: '2s' }}
-                >
-                  {itemEmoji}
-                </div>
-                {/* Amount badge */}
-                <div className={`mt-0.5 px-1 py-0.2 text-[8px] rounded font-black border ${color} text-zinc-100 shadow-md whitespace-nowrap scale-90`}>
-                  x{item.amount}
-                </div>
+                {/* Triangle stacked items */}
+                {items.map((pos, i) => (
+                  <div
+                    key={`${item.id}-${i}`}
+                    className="absolute transition-transform duration-300 ease-out animate-stack-appear"
+                    style={{
+                      left: `${pos.x}px`,
+                      top: `${pos.y}px`,
+                      zIndex: pos.zIndex,
+                      transform: 'translate(-50%, -50%)',
+                      animationDelay: `${i * 20}ms`,
+                    }}
+                  >
+                    <div 
+                      className="relative text-2xl select-none filter drop-shadow-[0_4px_6px_rgba(0,0,0,0.5)]"
+                    >
+                      {itemEmoji}
+                    </div>
+                    {i === items.length - 1 && (
+                      <div className={`mt-0.5 px-1 py-0.2 text-[8px] rounded font-black border ${color} text-zinc-100 shadow-md whitespace-nowrap scale-90`}>
+                        x{item.amount}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             );
           })}
 
-          {/* --- DEERS LAYER (Deer hunting + roam) --- */}
+          {/* --- DEERS LAYER (Deer hunting + roam - 2D Pixel Art Animation) --- */}
           {deers.map((deer) => {
             if (deer.status === 'dead') return null;
             return (
@@ -1031,8 +823,73 @@ export function GameCanvas() {
                   transform: `scaleX(${deer.facing === 'left' ? -1 : 1})`,
                 }}
               >
-                <div className={`relative text-4xl leading-none select-none pointer-events-none ${deer.status === 'shake' ? 'animate-[tree-shake_0.25s_infinite]' : ''}`}>
-                  🦌
+                <div className={`relative w-12 h-12 flex items-center justify-center select-none pointer-events-none ${deer.status === 'shake' ? 'animate-[tree-shake_0.25s_infinite]' : ''}`}>
+                  {/* Pixel Footprint Shadow */}
+                  <div className="absolute bottom-1 w-8 h-2 bg-black/40 blur-[0.5px]" />
+                  {/* Retro 16-Bit 2D Pixel Art Deer */}
+                  <svg width="40" height="40" viewBox="0 0 40 40" className="overflow-visible" style={{ imageRendering: 'pixelated' }}>
+                    {/* Outer Black Pixel Contour/Outline */}
+                    {/* Antlers (Branching Pixels) */}
+                    <rect x="12" y="2" width="2" height="8" fill="#1c0d02" />
+                    <rect x="8" y="4" width="6" height="2" fill="#1c0d02" />
+                    <rect x="10" y="2" width="2" height="2" fill="#1c0d02" />
+                    
+                    <rect x="18" y="2" width="2" height="8" fill="#1c0d02" />
+                    <rect x="18" y="4" width="6" height="2" fill="#1c0d02" />
+                    <rect x="20" y="2" width="2" height="2" fill="#1c0d02" />
+
+                    {/* Antler Light Grain */}
+                    <rect x="13" y="3" width="1" height="6" fill="#fde047" />
+                    <rect x="9" y="5" width="4" height="1" fill="#fde047" />
+                    <rect x="19" y="3" width="1" height="6" fill="#fde047" />
+                    <rect x="19" y="5" width="4" height="1" fill="#fde047" />
+
+                    {/* Head */}
+                    <rect x="6" y="8" width="14" height="8" fill="#1c0d02" />
+                    <rect x="7" y="9" width="12" height="6" fill="#b45309" />
+                    {/* Snout */}
+                    <rect x="4" y="11" width="5" height="5" fill="#1c0d02" />
+                    <rect x="4.5" y="12" width="4" height="3.5" fill="#fef3c7" />
+                    <rect x="4" y="11.5" width="2" height="2" fill="#1c0d02" />
+                    {/* Eye */}
+                    <rect x="10" y="10" width="2" height="2" fill="#1c0d02" />
+                    <rect x="10" y="10" width="1" height="1" fill="#ffffff" />
+                    {/* Ear */}
+                    <rect x="17" y="7" width="4" height="3" fill="#78350f" />
+
+                    {/* Neck */}
+                    <rect x="12" y="14" width="8" height="6" fill="#78350f" />
+
+                    {/* Body Torso */}
+                    <rect x="14" y="16" width="18" height="10" fill="#1c0d02" />
+                    <rect x="15" y="17" width="16" height="8" fill="#b45309" />
+                    {/* Back Ridge Highlight */}
+                    <rect x="16" y="17" width="14" height="2" fill="#d97706" />
+                    {/* White Spots */}
+                    <rect x="22" y="19" width="2" height="2" fill="#ffffff" />
+                    <rect x="26" y="20" width="2" height="2" fill="#ffffff" />
+                    <rect x="20" y="22" width="2" height="2" fill="#ffffff" />
+                    {/* Fluffy Tail */}
+                    <rect x="31" y="18" width="4" height="4" fill="#ffffff" stroke="#1c0d02" strokeWidth="0.8" />
+
+                    {/* Animated 2D Legs */}
+                    <g style={{ animation: 'limb-swing-left 0.4s ease-in-out infinite', transformOrigin: '17px 25px' }}>
+                      <rect x="16" y="25" width="3" height="10" fill="#78350f" />
+                      <rect x="16" y="33" width="3" height="2" fill="#1c0d02" />
+                    </g>
+                    <g style={{ animation: 'limb-swing-right 0.4s ease-in-out infinite', transformOrigin: '21px 25px' }}>
+                      <rect x="20" y="25" width="3" height="10" fill="#451a03" />
+                      <rect x="20" y="33" width="3" height="2" fill="#1c0d02" />
+                    </g>
+                    <g style={{ animation: 'limb-swing-right 0.4s ease-in-out infinite', transformOrigin: '27px 25px' }}>
+                      <rect x="26" y="25" width="3" height="10" fill="#78350f" />
+                      <rect x="26" y="33" width="3" height="2" fill="#1c0d02" />
+                    </g>
+                    <g style={{ animation: 'limb-swing-left 0.4s ease-in-out infinite', transformOrigin: '30px 25px' }}>
+                      <rect x="29" y="25" width="3" height="10" fill="#451a03" />
+                      <rect x="29" y="33" width="3" height="2" fill="#1c0d02" />
+                    </g>
+                  </svg>
                 </div>
               </div>
             );
@@ -1092,7 +949,9 @@ export function GameCanvas() {
               facing={player.facing}
               isMoving={player.isMoving}
               isInteracting={player.isInteracting}
-              carryType={player.backpack.crates > 0 ? 'crate' : player.backpack.planks > 0 ? 'plank' : player.backpack.wood > 0 ? 'wood' : 'none'}
+              actionType={player.actionType || 'none'}
+              outfit={player.outfit}
+              backpack={player.backpack}
               carryAmount={totalCarried}
               size={48}
               toolsLevel={player.toolsLevel || 1}
@@ -1104,47 +963,56 @@ export function GameCanvas() {
             )}
           </div>
 
-          {/* --- DYNAMIC FLYING ITEMS --- */}
+          {/* --- DYNAMIC FLYING ITEMS (Parabolic Arc & 3D Resource Icons) --- */}
           {flyingItems.map((item) => {
-            let itemEmoji = '🪙';
-            if (item.type === 'wood') itemEmoji = '🪵';
-            if (item.type === 'plank') itemEmoji = '🧱';
-            if (item.type === 'crate') itemEmoji = '📦';
-            if (item.type === 'water') itemEmoji = '💧';
-            if (item.type === 'milk') itemEmoji = '🥛';
-            if (item.type === 'meat') itemEmoji = '🥩';
+            const p = item.progress;
+            const curX = item.x + (item.targetX - item.x) * p;
+            // Parabolic arc curve height equation (max peak height = 45px)
+            const arcHeight = Math.sin(p * Math.PI) * 45;
+            const curY = item.y + (item.targetY - item.y) * p - arcHeight;
+            const scale = 0.85 + Math.sin(p * Math.PI) * 0.45;
 
             return (
               <div
                 key={item.id}
-                className="absolute pointer-events-none select-none z-45 text-2xl transition-all duration-75 ease-linear"
+                className="absolute pointer-events-none select-none z-45 animate-fly-fast"
                 style={{
-                  left: `${item.x}px`,
-                  top: `${item.y}px`,
-                  transform: 'translate(-50%, -50%) scale(1.15)',
-                  filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.65))',
+                  left: `${curX}px`,
+                  top: `${curY}px`,
+                  transform: `translate(-50%, -50%) scale(${scale})`,
+                  filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.6))',
                 }}
               >
-                {itemEmoji}
+                {item.type === 'wood' && <PixelLog />}
+                {item.type === 'plank' && <PixelPlank />}
+                {item.type === 'crate' && <PixelCrate />}
+                {item.type === 'water' && <PixelWater />}
+                {item.type === 'milk' && <PixelMilk />}
+                {item.type === 'coin' && <span className="text-2xl animate-spin">🪙</span>}
+                {item.type === 'meat' && <span className="text-2xl">🥩</span>}
+                {item.type === 'apple' && <span className="text-2xl">🍎</span>}
+                {item.type === 'honey' && <span className="text-2xl">🍯</span>}
+                {item.type === 'jam' && <span className="text-2xl">🫙</span>}
+                {item.type === 'honeyJam' && <span className="text-2xl">🏺</span>}
               </div>
             );
           })}
-        </div>
 
-        {/* --- DYNAMIC FLOATING NOTIFICATIONS LAYER --- */}
-        {effects.map((eff) => (
-          <div
-            key={eff.id}
-            className={`absolute pointer-events-none select-none z-50 font-sans ${eff.colorClass}`}
-            style={{
-              left: `${eff.x + camX}px`, // translate to match viewport camera offsets
-              top: `${eff.y + camY}px`,
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            {eff.text}
-          </div>
-        ))}
+          {/* --- DYNAMIC FLOATING NOTIFICATIONS LAYER --- */}
+          {effects.map((eff) => (
+            <div
+              key={eff.id}
+              className={`absolute pointer-events-none select-none z-50 font-sans ${eff.colorClass}`}
+              style={{
+                left: `${eff.x}px`,
+                top: `${eff.y}px`,
+                transform: 'translate(-50%, -50%)',
+              }}
+            >
+              {eff.text}
+            </div>
+          ))}
+        </div>
 
         {/* Dynamic Visual Touch Joystick overlay */}
         {joystickStart && joystickCurrent && (
@@ -1196,24 +1064,7 @@ export function GameCanvas() {
         </div>
 
         {/* --- FLOATING DISMISSIBLE TUTORIAL/HELP BANNER --- */}
-        {showTip && (
-          <div className="absolute bottom-3 left-3 right-3 z-40 pointer-events-auto bg-zinc-950/90 border border-emerald-950/60 rounded-xl px-3.5 py-2.5 flex items-start gap-3 shadow-2xl max-h-[30%] overflow-y-auto">
-            <Info className="w-4 h-4 text-[#7bd88f] shrink-0 mt-0.5" />
-            <div className="flex-grow text-[10px] sm:text-xs text-slate-100 font-bold leading-relaxed pr-6 text-left">
-              {getContextualTip()}
-            </div>
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowTip(false);
-              }}
-              className="absolute top-2 right-2 text-slate-400 hover:text-white transition-colors p-1 cursor-pointer"
-              title="關閉提示"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
+        <TipBanner />
       </div>
     </div>
   );

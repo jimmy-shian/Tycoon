@@ -1,14 +1,8 @@
 import { GameState, Worker } from '../types/game';
 import { BALANCE } from '../config/balance';
+import { ITEMS } from '../config/items';
 import { getDistance, getFacingDirection } from '../utils/math';
-import { getBackpackCapacity } from './economy';
-
-function getWorkerSpeedMultiplier(workerSpeedLevel: number): number {
-  const base = 1.0;
-  const perLevel = 0.5;
-  const max = 3.0;
-  return Math.min(base + (workerSpeedLevel - 1) * perLevel, max);
-}
+import { getBackpackCapacity, getWorkerSpeedMultiplier } from './economy';
 
 /**
  * Updates all hired workers on a single tick.
@@ -27,6 +21,7 @@ export function updateWorkers(state: GameState): Partial<GameState> {
   let updatedGroundItems = [...state.groundItems];
 
   const playerCapacity = getBackpackCapacity(state.player.backpackLevel);
+  const workerCarryCapacity = playerCapacity; // Workers now have same carry capacity as player
   const baseSpeed = BALANCE.workerMoveSpeed;
   const speedMultiplier = getWorkerSpeedMultiplier(state.workerSpeedLevel);
   const speed = baseSpeed * speedMultiplier;
@@ -49,7 +44,11 @@ export function updateWorkers(state: GameState): Partial<GameState> {
 
       if (worker.type === 'harvest') {
         if (worker.state === 'fetching') {
-          if (state.treesStandingCount > 0) {
+          // Find nearest standing tree on whole map
+          const nearestTree = state.trees.find(t => t.status === 'normal' || t.status === 'shake');
+          if (nearestTree) {
+            worker.targetX = nearestTree.x;
+            worker.targetY = nearestTree.y;
             worker.state = 'working';
           }
         } else if (worker.state === 'working') {
@@ -63,8 +62,6 @@ export function updateWorkers(state: GameState): Partial<GameState> {
           worker.carryAmount = 0;
           worker.carryType = 'none';
           worker.state = 'fetching';
-          worker.targetX = 150;
-          worker.targetY = 200;
         }
       } else if (worker.type === 'process') {
         if (worker.state === 'fetching') {
@@ -87,7 +84,7 @@ export function updateWorkers(state: GameState): Partial<GameState> {
             if (updatedCrateMachine.unlocked && worker.targetX === 890) {
               updatedCrateMachine.plankInput += worker.carryAmount;
             } else {
-              const earnings = worker.carryAmount * BALANCE.plankSellPrice;
+              const earnings = worker.carryAmount * ITEMS.planks.sellPrice;
               moneyDelta += earnings;
               statsMoneyEarnedDelta += earnings;
             }
@@ -110,7 +107,7 @@ export function updateWorkers(state: GameState): Partial<GameState> {
             worker.targetY = 600;
           }
         } else if (worker.state === 'depositing') {
-          const earnings = worker.carryAmount * BALANCE.plankSellPrice;
+          const earnings = worker.carryAmount * ITEMS.planks.sellPrice;
           moneyDelta += earnings;
           statsMoneyEarnedDelta += earnings;
           worker.carryAmount = 0;
@@ -131,7 +128,7 @@ export function updateWorkers(state: GameState): Partial<GameState> {
             worker.targetY = 600;
           }
         } else if (worker.state === 'depositing') {
-          const earnings = worker.carryAmount * BALANCE.crateSellPrice;
+          const earnings = worker.carryAmount * ITEMS.crates.sellPrice;
           moneyDelta += earnings;
           statsMoneyEarnedDelta += earnings;
           worker.carryAmount = 0;
@@ -152,7 +149,7 @@ export function updateWorkers(state: GameState): Partial<GameState> {
           worker.targetX = 1350;
           worker.targetY = 600;
         } else if (worker.state === 'depositing') {
-          const earnings = worker.carryAmount * BALANCE.meatSellPrice;
+          const earnings = worker.carryAmount * ITEMS.meat.sellPrice;
           moneyDelta += earnings;
           statsMoneyEarnedDelta += earnings;
           statsMeatHarvestedDelta += worker.carryAmount;
@@ -166,18 +163,21 @@ export function updateWorkers(state: GameState): Partial<GameState> {
         if (worker.state === 'fetching') {
           const nearbyItem = updatedGroundItems.find(item => {
             const dist = getDistance(worker.x, worker.y, item.x, item.y);
-            return dist < 80;
+            return dist < 120;
           });
           
           if (nearbyItem) {
             worker.carryAmount = nearbyItem.amount;
-            worker.carryType = nearbyItem.type as 'wood' | 'meat' | 'plank' | 'crate' | 'water' | 'milk';
+            worker.carryType = nearbyItem.type;
             worker.state = 'depositing';
             updatedGroundItems = updatedGroundItems.filter(item => item.id !== nearbyItem.id);
             
             if (worker.carryType === 'wood') {
               worker.targetX = 440;
               worker.targetY = 850;
+            } else if (worker.carryType === 'apple' || worker.carryType === 'honey') {
+              worker.targetX = 100;
+              worker.targetY = 550;
             } else if (worker.carryType === 'water') {
               worker.targetX = 900;
               worker.targetY = 220;
@@ -189,32 +189,46 @@ export function updateWorkers(state: GameState): Partial<GameState> {
               worker.targetY = 600;
             }
           } else {
-            worker.targetX = 400 + Math.random() * 600;
-            worker.targetY = 300 + Math.random() * 500;
+            worker.targetX = 200 + Math.random() * 1000;
+            worker.targetY = 200 + Math.random() * 700;
           }
         } else if (worker.state === 'depositing') {
           if (worker.carryType === 'wood') {
             updatedSawmill.woodInput += worker.carryAmount;
+          } else if (worker.carryType === 'apple') {
+            if (state.jamFactory.unlocked) {
+              state.jamFactory.appleInput += worker.carryAmount;
+            } else {
+              moneyDelta += worker.carryAmount * BALANCE.appleSellPrice;
+              statsMoneyEarnedDelta += worker.carryAmount * BALANCE.appleSellPrice;
+            }
+          } else if (worker.carryType === 'honey') {
+            if (state.jamFactory.unlocked) {
+              state.jamFactory.honeyInput += worker.carryAmount;
+            } else {
+              moneyDelta += worker.carryAmount * BALANCE.honeySellPrice;
+              statsMoneyEarnedDelta += worker.carryAmount * BALANCE.honeySellPrice;
+            }
           } else if (worker.carryType === 'plank') {
             if (updatedCrateMachine.unlocked) {
               updatedCrateMachine.plankInput += worker.carryAmount;
             } else {
-              const earnings = worker.carryAmount * BALANCE.plankSellPrice;
+              const earnings = worker.carryAmount * ITEMS.planks.sellPrice;
               moneyDelta += earnings;
               statsMoneyEarnedDelta += earnings;
             }
           } else if (worker.carryType === 'crate') {
-            const earnings = worker.carryAmount * BALANCE.crateSellPrice;
+            const earnings = worker.carryAmount * ITEMS.crates.sellPrice;
             moneyDelta += earnings;
             statsMoneyEarnedDelta += earnings;
           } else if (worker.carryType === 'water') {
             updatedCowPasture.waterInput += worker.carryAmount;
           } else if (worker.carryType === 'milk') {
-            const earnings = worker.carryAmount * BALANCE.milkSellPrice;
+            const earnings = worker.carryAmount * ITEMS.milk.sellPrice;
             moneyDelta += earnings;
             statsMoneyEarnedDelta += earnings;
           } else if (worker.carryType === 'meat') {
-            const earnings = worker.carryAmount * BALANCE.meatSellPrice;
+            const earnings = worker.carryAmount * ITEMS.meat.sellPrice;
             moneyDelta += earnings;
             statsMoneyEarnedDelta += earnings;
             statsMeatHarvestedDelta += worker.carryAmount;

@@ -8,6 +8,8 @@ export const BALANCE = {
   crateSellPrice: 18,
   milkSellPrice: 30,
   meatSellPrice: 45,
+  appleSellPrice: 15,
+  honeySellPrice: 40,
   crateUnlockCost: 500,
 
   // Player Backpack
@@ -37,7 +39,14 @@ export const BALANCE = {
   baseCowPastureUpgradeCost: 100,
   cowPastureCostGrowth: 1.7,
 
-  // Worker Settings
+  // Jam Factory Speed
+  baseJamFactoryTimeMs: 3200,
+  jamFactoryTimeDecreasePerLevelMs: 250,
+  minJamFactoryTimeMs: 800,
+  baseJamFactoryUpgradeCost: 200,
+  jamFactoryCostGrowth: 1.7,
+
+// Worker Settings
   workerCosts: {
     harvest: 120,
     process: 320,
@@ -46,7 +55,8 @@ export const BALANCE = {
     hunter: 500,
     gatherer: 400,
   },
-  workerCarryCapacity: 5,
+  // Worker carry capacity now matches player backpack capacity
+  // This will be dynamically calculated based on player backpack level
   workerMoveSpeed: 6,
   workers: {
     speedUpgradeBaseCost: 1000,

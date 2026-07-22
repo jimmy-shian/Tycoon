@@ -2,18 +2,21 @@ import React from 'react';
 import { useGameStore } from '../state/gameStore';
 import { getBackpackCapacity } from '../engine/economy';
 import { formatCurrency } from '../utils/format';
+import { ITEMS } from '../config/items';
+import { Tooltip } from './Tooltip';
 
 export function HUD() {
   const { player, money, activeModal, setActiveModal, stats } = useGameStore();
 
   const capacity = getBackpackCapacity(player.backpackLevel);
-  const wood = player.backpack.wood;
-  const planks = player.backpack.planks;
-  const crates = player.backpack.crates;
-  const water = player.backpack.water || 0;
-  const milk = player.backpack.milk || 0;
-  const meat = player.backpack.meat || 0;
-  const totalCarried = wood + planks + crates + water + milk + meat;
+
+  // Dynamic Item List derived from unified external ITEMS configuration
+  const carriedItems = Object.values(ITEMS).map((item) => ({
+    ...item,
+    amount: player.backpack[item.id] || 0,
+  }));
+
+  const totalCarried = carriedItems.reduce((sum, item) => sum + item.amount, 0);
 
   // Dynamic Rank based on progression
   const totalEarned = stats.totalMoneyEarned;
@@ -39,16 +42,6 @@ export function HUD() {
     rankName = 'APPRENTICE';
   }
 
-  // Filter out resources that are empty to keep the bar extremely compact on mobile
-  const activeResources = [
-    { emoji: '🪵', count: wood },
-    { emoji: '🧱', count: planks },
-    { emoji: '📦', count: crates },
-    { emoji: '💧', count: water },
-    { emoji: '🥛', count: milk },
-    { emoji: '🥩', count: meat },
-  ].filter((r) => r.count > 0);
-
   return (
     <div className="hud-container w-full bg-zinc-950/80 backdrop-blur border border-white/10 rounded-full px-3 py-1.5 sm:px-5 sm:py-2 flex items-center justify-between gap-2 shadow-2xl text-[#e0e7e1] font-sans">
       {/* LEFT: RANK & MONEY */}
@@ -68,23 +61,43 @@ export function HUD() {
         </div>
       </div>
 
-      {/* MID: COMPACT RESPONSIVE BACKPACK */}
-      <div className="flex items-center gap-1 sm:gap-1.5 overflow-hidden text-[9px] sm:text-[10px] font-sans font-bold bg-black/30 rounded-full py-0.5 sm:py-1 px-2 border border-white/5">
+      {/* MID: COMPACT DYNAMIC UNIFIED BACKPACK BAR */}
+      <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto text-[9px] sm:text-[10px] font-sans font-bold bg-black/30 rounded-full py-0.5 sm:py-1 px-2.5 border border-white/5">
         <span className="shrink-0 text-[#7bd88f]">🎒</span>
-        <div className="flex items-center gap-1 sm:gap-1.5 whitespace-nowrap">
-          <span className="text-amber-400">🪵{wood}</span>
-          <span className="text-orange-300">🧱{planks}</span>
-          <span className="text-amber-600">📦{crates}</span>
-          <span className="text-sky-300">💧{water}</span>
-          <span className="text-zinc-300">🥛{milk}</span>
-          <span className="text-rose-300">🥩{meat}</span>
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          {carriedItems.map((item) => (
+            <Tooltip key={item.id} text={`${item.name}: ${item.amount}`}>
+              <span
+                className={item.amount > 0 ? item.textColorClass : 'text-zinc-500 opacity-50'}
+              >
+                {item.emoji}{item.amount}
+              </span>
+            </Tooltip>
+          ))}
         </div>
         <span className="text-zinc-500 shrink-0">|</span>
-        <span className="font-mono font-black shrink-0 text-white">{capacity}</span>
+        <Tooltip text="單項物品最大拾取上限">
+          <span className="font-mono font-black shrink-0 text-[#7bd88f] text-[10px] cursor-help">
+            單項上限:{capacity}
+          </span>
+        </Tooltip>
       </div>
 
       {/* RIGHT: INTERACTIVE BUTTONS */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Outfit Customization Button */}
+        <button
+          onClick={() => setActiveModal(activeModal === 'outfit' || activeModal === 'dressingRoom' ? 'none' : 'outfit')}
+          className={`w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[10px] sm:text-xs transition-all border shadow active:scale-95 cursor-pointer
+            ${activeModal === 'outfit' || activeModal === 'dressingRoom'
+              ? 'bg-pink-500 text-white border-pink-400 shadow-[0_0_10px_rgba(244,114,182,0.5)] font-bold'
+              : 'bg-black/30 border-white/5 text-pink-300 hover:bg-pink-500/20'
+            }`}
+          title="外觀與更衣室"
+        >
+          👕
+        </button>
+
         {/* Stats Button */}
         <button
           onClick={() => setActiveModal(activeModal === 'stats' ? 'none' : 'stats')}

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useGameStore } from '../state/gameStore';
-import { getBackpackCapacity, getBackpackUpgradeCost, getSawmillProcessingTimeMs, getSawmillUpgradeCost, getCrateMachineProcessingTimeMs, getCrateMachineUpgradeCost, getCowPastureProcessingTimeMs, getCowPastureUpgradeCost } from '../engine/economy';
+import { getBackpackCapacity, getBackpackUpgradeCost, getSawmillProcessingTimeMs, getSawmillUpgradeCost, getCrateMachineProcessingTimeMs, getCrateMachineUpgradeCost, getCowPastureProcessingTimeMs, getCowPastureUpgradeCost, getJamFactoryProcessingTimeMs, getJamFactoryUpgradeCost } from '../engine/economy';
 import { BALANCE } from '../config/balance';
 import { formatCurrency, formatNumber } from '../utils/format';
-import { X, ArrowUp, Zap, HardHat, Award, HelpCircle, RefreshCw, Coins } from 'lucide-react';
+import { X, ArrowUp, Zap, HardHat, Award, HelpCircle, RefreshCw, Coins, Shirt, Palette } from 'lucide-react';
+import { PixelArtSprite } from './PixelArtSprite';
 
 export function UpgradesPanel() {
   const {
@@ -12,6 +13,7 @@ export function UpgradesPanel() {
     sawmill,
     crateMachine,
     cowPasture,
+    jamFactory,
     workers,
     workerSpeedLevel,
     stats,
@@ -27,6 +29,7 @@ export function UpgradesPanel() {
     resetGame,
     buyCrateMachineUpgrade,
     buyCowPastureUpgrade,
+    buyJamFactoryUpgrade,
     buyWorkerSpeedUpgrade,
   } = useGameStore();
 
@@ -59,6 +62,10 @@ export function UpgradesPanel() {
   const nextCowSpeedMs = getCowPastureProcessingTimeMs(cowPasture.level + 1);
   const cowCost = getCowPastureUpgradeCost(cowPasture.level);
 
+  const jamSpeedMs = getJamFactoryProcessingTimeMs(jamFactory.level);
+  const nextJamSpeedMs = getJamFactoryProcessingTimeMs(jamFactory.level + 1);
+  const jamCost = getJamFactoryUpgradeCost(jamFactory.level);
+
   const handleClose = () => setActiveModal('none');
 
   return (
@@ -74,12 +81,14 @@ export function UpgradesPanel() {
               {activeModal === 'recruitment' && '👷'}
               {activeModal === 'stats' && '📊'}
               {activeModal === 'instructions' && '📜'}
+              {(activeModal === 'outfit' || activeModal === 'dressingRoom') && '👕'}
             </span>
             <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#7bd88f]">
               {activeModal === 'upgrades' && '工坊總管理處 (Workshop Center)'}
               {activeModal === 'recruitment' && '自動化招募中心 (Recruitment Center)'}
               {activeModal === 'stats' && '帝國數據室 (Stats & Trophies)'}
               {activeModal === 'instructions' && '工坊指導手冊 (Guidebook)'}
+              {(activeModal === 'outfit' || activeModal === 'dressingRoom') && '更衣室與外觀自訂 (Dressing Room)'}
             </h2>
           </div>
           
@@ -371,6 +380,37 @@ export function UpgradesPanel() {
                         {cowSpeedMs <= BALANCE.minCowPastureTimeMs ? 'MAX LEVEL' : `UPGRADE - ${formatCurrency(cowCost)}`}
                       </button>
                     </div>
+
+                    {/* Card 3.7: Jam Factory Speed Upgrade */}
+                    {jamFactory.unlocked && (
+                      <div className="bg-black/40 border border-[#32453a] rounded-xl p-4 hover:border-rose-500/50 transition-colors">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-2xl">🍯⚡</span>
+                            <h3 className="font-black text-white text-xl sm:text-2xl">果醬工廠製作速度</h3>
+                          </div>
+                          <span className="text-lg font-mono font-black text-rose-400 bg-rose-950/40 px-2.5 py-1 rounded border border-rose-800/20">LV. {jamFactory.level < 10 ? `0${jamFactory.level}` : jamFactory.level}</span>
+                        </div>
+                        <p className="text-base sm:text-lg opacity-80 mb-3">
+                          降低果醬製作耗時。耗時:{' '}
+                          {jamSpeedMs}ms
+                          {jamSpeedMs > BALANCE.minJamFactoryTimeMs ? ` → ${nextJamSpeedMs}ms` : ' (已達最快)'}
+                        </p>
+                        <button
+                          disabled={money < jamCost || jamSpeedMs <= BALANCE.minJamFactoryTimeMs}
+                          onClick={buyJamFactoryUpgrade}
+                          className={`w-full py-3 rounded-lg font-black text-lg sm:text-xl shadow-inner transition-all duration-150
+                            ${jamSpeedMs <= BALANCE.minJamFactoryTimeMs
+                              ? 'bg-rose-900/40 text-rose-300 font-extrabold opacity-50 cursor-not-allowed'
+                              : money >= jamCost
+                                ? 'bg-rose-500 text-black hover:bg-rose-400 active:scale-[0.99] cursor-pointer'
+                                : 'bg-zinc-850 text-zinc-500 border border-zinc-700/50 cursor-not-allowed'
+                            }`}
+                        >
+                          {jamSpeedMs <= BALANCE.minJamFactoryTimeMs ? 'MAX LEVEL' : `UPGRADE - ${formatCurrency(jamCost)}`}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })()}
@@ -639,25 +679,141 @@ export function UpgradesPanel() {
                   </div>
                 </div>
               </div>
+            </div>
+          )}
 
-              {/* Reset Debugger section */}
-              <div className="flex justify-between items-center bg-red-950/15 border border-red-900/30 rounded-xl p-4 mt-2">
-                <div className="space-y-0.5 pr-2">
-                  <h5 className="text-xs font-bold text-red-400">重設遊戲存檔</h5>
-                  <p className="text-[10px] text-slate-400">這將清除所有金錢、升級和雇用工人，重新開始帝國生涯。</p>
+          {/* =======================================================
+              VIEW: PLAYER OUTFIT CUSTOMIZATION PANEL
+              ======================================================= */}
+          {(activeModal === 'outfit' || activeModal === 'dressingRoom') && (
+            <div className="space-y-4 text-xs sm:text-sm">
+              {/* Header preview & Live Character Sprite */}
+              <div className="bg-[#1f2a24] p-4 rounded-2xl border border-[#32453a] flex items-center justify-between gap-4 shadow-lg">
+                <div className="flex items-center gap-3.5">
+                  <div className="w-16 h-16 bg-black/50 rounded-2xl border-2 border-[#7bd88f]/40 flex items-center justify-center shadow-inner relative overflow-hidden">
+                    <PixelArtSprite
+                      facing="down"
+                      isMoving={true}
+                      isInteracting={false}
+                      type="player"
+                      size={52}
+                      toolsLevel={player.toolsLevel}
+                      outfit={player.outfit}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-[#7bd88f] text-base sm:text-lg flex items-center gap-1.5">
+                      👕 更衣試衣間 (Dressing Room)
+                    </h3>
+                    <p className="text-slate-400 text-xs mt-0.5">點擊下方色塊自訂造型，左側即時預覽外觀動態！</p>
+                  </div>
                 </div>
-                <button
-                  onClick={() => {
-                    if (confirm('確定要清除所有遊戲進度嗎？此操作將無法還原。')) {
-                      resetGame();
-                      handleClose();
-                    }
-                  }}
-                  className="flex items-center gap-1.5 bg-red-950 border border-red-800 text-red-200 hover:bg-red-900 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer shrink-0"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>清除存檔</span>
-                </button>
+
+                {/* Preset Outfit Quick Switch Buttons */}
+                <div className="hidden sm:flex flex-col gap-1.5 shrink-0">
+                  <span className="text-[10px] text-amber-400 font-bold tracking-wider uppercase">快速風格預設</span>
+                  <div className="flex gap-1.5">
+                    <button
+                      onClick={() => useGameStore.getState().updateOutfit({ shirtColor: '#dc2626', overallsColor: '#1e3a8a', hatColor: '#451a03', skinColor: '#fed7aa' })}
+                      className="px-2 py-1 bg-red-950/70 border border-red-800/40 rounded text-[10px] text-red-300 font-bold hover:bg-red-900 transition cursor-pointer"
+                      title="經典伐木工"
+                    >
+                      🌲 伐木
+                    </button>
+                    <button
+                      onClick={() => useGameStore.getState().updateOutfit({ shirtColor: '#2563eb', overallsColor: '#18181b', hatColor: '#f59e0b', skinColor: '#fed7aa' })}
+                      className="px-2 py-1 bg-blue-950/70 border border-blue-800/40 rounded text-[10px] text-blue-300 font-bold hover:bg-blue-900 transition cursor-pointer"
+                      title="皇家工程師"
+                    >
+                      🏰 皇家
+                    </button>
+                    <button
+                      onClick={() => useGameStore.getState().updateOutfit({ shirtColor: '#ea580c', overallsColor: '#4c1d95', hatColor: '#e11d48', skinColor: '#fde047' })}
+                      className="px-2 py-1 bg-orange-950/70 border border-orange-800/40 rounded text-[10px] text-orange-300 font-bold hover:bg-orange-900 transition cursor-pointer"
+                      title="霓虹酷炫工裝"
+                    >
+                      ⚡ 霓虹
+                    </button>
+                    <button
+                      onClick={() => useGameStore.getState().updateOutfit({ shirtColor: '#16a34a', overallsColor: '#374151', hatColor: '#0f172a', skinColor: '#fed7aa' })}
+                      className="px-2 py-1 bg-emerald-950/70 border border-emerald-800/40 rounded text-[10px] text-emerald-300 font-bold hover:bg-emerald-900 transition cursor-pointer"
+                      title="金融木業大亨"
+                    >
+                      👑 大亨
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Outfit Controls Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Shirt Color */}
+                <div className="bg-[#101b14] p-3.5 rounded-xl border border-[#32453a] space-y-2">
+                  <span className="font-bold text-amber-300 block text-xs">👔 上衣襯衫顏色</span>
+                  <div className="flex items-center gap-2">
+                    {['#dc2626', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#ea580c', '#ec4899', '#0284c7'].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => useGameStore.getState().updateOutfit({ shirtColor: c })}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform hover:scale-110 ${
+                          player.outfit?.shirtColor === c ? 'border-white scale-110 shadow-[0_0_10px_rgba(255,255,255,0.8)]' : 'border-transparent opacity-80'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Overalls / Jeans Color */}
+                <div className="bg-[#101b14] p-3.5 rounded-xl border border-[#32453a] space-y-2">
+                  <span className="font-bold text-amber-300 block text-xs">👖 工裝褲/牛仔褲顏色</span>
+                  <div className="flex items-center gap-2">
+                    {['#1e3a8a', '#18181b', '#451a03', '#164e63', '#4c1d95', '#374151', '#854d0e', '#334155'].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => useGameStore.getState().updateOutfit({ overallsColor: c })}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform hover:scale-110 ${
+                          player.outfit?.overallsColor === c ? 'border-white scale-110 shadow-[0_0_10px_rgba(255,255,255,0.8)]' : 'border-transparent opacity-80'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hat Color */}
+                <div className="bg-[#101b14] p-3.5 rounded-xl border border-[#32453a] space-y-2">
+                  <span className="font-bold text-amber-300 block text-xs">🧢 帽子頭飾風格</span>
+                  <div className="flex items-center gap-2">
+                    {['#451a03', '#f59e0b', '#0f172a', '#b91c1c', '#047857', '#e11d48', '#7c3aed', '#15803d'].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => useGameStore.getState().updateOutfit({ hatColor: c })}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform hover:scale-110 ${
+                          player.outfit?.hatColor === c ? 'border-white scale-110 shadow-[0_0_10px_rgba(255,255,255,0.8)]' : 'border-transparent opacity-80'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Skin Tone Color */}
+                <div className="bg-[#101b14] p-3.5 rounded-xl border border-[#32453a] space-y-2">
+                  <span className="font-bold text-amber-300 block text-xs">🧑 膚色選單</span>
+                  <div className="flex items-center gap-2">
+                    {['#fed7aa', '#fde047', '#d97706', '#78350f', '#451a03', '#faf5ff', '#f0fdf4', '#fef2f2'].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => useGameStore.getState().updateOutfit({ skinColor: c })}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform hover:scale-110 ${
+                          player.outfit?.skinColor === c ? 'border-white scale-110 shadow-[0_0_10px_rgba(255,255,255,0.8)]' : 'border-transparent opacity-80'
+                        }`}
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -695,6 +851,10 @@ export function UpgradesPanel() {
                     <tr>
                       <td className="p-2 border border-[#32453a] text-[#7bd88f] font-bold">滑鼠左鍵點擊</td>
                       <td className="p-2 border border-[#32453a] text-slate-300 font-sans">點擊站點可作為鍵盤操作的替代方案</td>
+                    </tr>
+                    <tr>
+                      <td className="p-2 border border-[#32453a] text-[#7bd88f] font-bold">觸控 / 滑鼠拖曳</td>
+                      <td className="p-2 border border-[#32453a] text-slate-300 font-sans">在畫面上拖曳可顯示虛擬搖桿，替代鍵盤移動</td>
                     </tr>
                   </tbody>
                 </table>

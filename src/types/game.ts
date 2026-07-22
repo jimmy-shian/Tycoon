@@ -7,6 +7,17 @@ export interface Backpack {
   water: number;
   milk: number;
   meat: number;
+  apple: number;
+  honey: number;
+  jam: number;
+  honeyJam: number;
+}
+
+export interface PlayerOutfit {
+  shirtColor: string;
+  overallsColor: string;
+  hatColor: string;
+  skinColor: string;
 }
 
 export interface Player {
@@ -15,9 +26,11 @@ export interface Player {
   facing: Direction;
   isMoving: boolean;
   isInteracting: boolean;
+  actionType?: 'harvesting' | 'hunting' | 'gathering' | 'picking' | 'none';
   backpack: Backpack;
   backpackLevel: number;
   toolsLevel: number;
+  outfit?: PlayerOutfit;
   clickTarget?: { x: number; y: number } | null;
   joystickVector?: { x: number; y: number } | null;
 }
@@ -47,6 +60,17 @@ export interface CowPastureState {
   isProcessing: boolean;
 }
 
+export interface JamFactoryState {
+  unlocked: boolean;
+  level: number;
+  appleInput: number;
+  honeyInput: number;
+  jamOutput: number;
+  honeyJamOutput: number;
+  progress: number;
+  isProcessing: boolean;
+}
+
 export interface Worker {
   id: string;
   type: 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer';
@@ -57,7 +81,7 @@ export interface Worker {
   facing: Direction;
   isMoving: boolean;
   carryAmount: number;
-  carryType: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'none';
+  carryType: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'apple' | 'honey' | 'jam' | 'honeyJam' | 'none';
   state: 'fetching' | 'depositing' | 'working';
 }
 
@@ -70,6 +94,15 @@ export interface Tree {
   regrowTimeLeft: number;
   fallAngle?: number;
   chopProgress: number;
+}
+
+export interface AppleBush {
+  id: number;
+  x: number;
+  y: number;
+  type: 'apple' | 'berry';
+  hasFruit: boolean;
+  regrowTimeLeft: number;
 }
 
 export interface Deer {
@@ -86,7 +119,7 @@ export interface Deer {
 
 export interface GroundItem {
   id: string;
-  type: 'wood' | 'meat' | 'plank' | 'crate' | 'water' | 'milk';
+  type: 'wood' | 'meat' | 'plank' | 'crate' | 'water' | 'milk' | 'apple' | 'honey' | 'jam' | 'honeyJam';
   x: number;
   y: number;
   amount: number;
@@ -98,6 +131,8 @@ export interface GameState {
   sawmill: SawmillState;
   crateMachine: CrateMachineState;
   cowPasture: CowPastureState;
+  jamFactory: JamFactoryState;
+  appleBushes: AppleBush[];
   workers: {
     harvest: number;
     process: number;
@@ -117,9 +152,13 @@ export interface GameState {
     totalCratesProduced: number;
     totalMilkProduced: number;
     totalMeatHarvested: number;
+    totalApplesHarvested: number;
+    totalHoneyHarvested: number;
+    totalJamProduced: number;
+    totalHoneyJamProduced: number;
     totalMoneyEarned: number;
   };
-  activeModal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats';
+  activeModal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats' | 'outfit' | 'dressingRoom';
   forestExpanded: boolean;
   treesStandingCount: number;
 }

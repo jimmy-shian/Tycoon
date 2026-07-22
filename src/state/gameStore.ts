@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { GameState, Player, Worker, Tree, Deer } from '../types/game';
+import { GameState, Player, Worker, Tree, Deer, AppleBush, PlayerOutfit, Backpack } from '../types/game';
 import { Direction } from '../types/sprite';
 import { BALANCE } from '../config/balance';
-import { getBackpackCapacity, getBackpackUpgradeCost, getSawmillProcessingTimeMs, getSawmillUpgradeCost, getCrateMachineProcessingTimeMs, getCrateMachineUpgradeCost, getCowPastureProcessingTimeMs, getCowPastureUpgradeCost } from '../engine/economy';
+import { ITEMS } from '../config/items';
+import { getBackpackCapacity, getBackpackUpgradeCost, getSawmillProcessingTimeMs, getSawmillUpgradeCost, getCrateMachineProcessingTimeMs, getCrateMachineUpgradeCost, getCowPastureProcessingTimeMs, getCowPastureUpgradeCost, getJamFactoryProcessingTimeMs, getJamFactoryUpgradeCost, getProgressPerTick, getUpgradeCost } from '../engine/economy';
 import { getDistance, clamp } from '../utils/math';
 import { updateWorkers } from '../engine/automation';
 
@@ -31,14 +32,17 @@ interface GameActions {
   buyMachineUpgrade: () => void;
   buyToolsUpgrade: () => void;
   unlockCrateMachine: () => void;
+  unlockJamFactory: () => void;
   buyForestExpansion: () => void;
   hireWorker: (type: 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer') => void;
   setTreesStandingCount: (count: number) => void;
   buyCrateMachineUpgrade: () => void;
   buyCowPastureUpgrade: () => void;
+  buyJamFactoryUpgrade: () => void;
   buyWorkerSpeedUpgrade: () => void;
+  updateOutfit: (outfit: Partial<PlayerOutfit>) => void;
   
-  setActiveModal: (modal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats') => void;
+  setActiveModal: (modal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats' | 'outfit' | 'dressingRoom') => void;
   tick: () => void;
   resetGame: () => void;
 }
@@ -51,6 +55,7 @@ const initialPlayer = (): Player => ({
   facing: 'down',
   isMoving: false,
   isInteracting: false,
+  actionType: 'none',
   backpack: {
     wood: 0,
     planks: 0,
@@ -58,18 +63,38 @@ const initialPlayer = (): Player => ({
     water: 0,
     milk: 0,
     meat: 0,
+    apple: 0,
+    honey: 0,
+    jam: 0,
+    honeyJam: 0,
   },
   backpackLevel: 1,
   toolsLevel: 1,
+  outfit: {
+    shirtColor: '#dc2626',
+    overallsColor: '#1e3a8a',
+    hatColor: '#451a03',
+    skinColor: '#fed7aa',
+  },
   clickTarget: null,
   joystickVector: null,
 });
+
+const generateAppleBushes = (): AppleBush[] => [
+  { id: 1, x: 250, y: 380, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+  { id: 2, x: 300, y: 440, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+  { id: 3, x: 220, y: 480, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+  { id: 4, x: 1100, y: 650, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+  { id: 5, x: 1150, y: 720, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+  { id: 6, x: 1250, y: 420, type: 'apple', hasFruit: true, regrowTimeLeft: 0 },
+];
 
 const generateTrees = (): Tree[] => {
   const list: Tree[] = [];
   let id = 1;
   const exclusionZones = [
-    { x: 150, y: 200, r: 100 },  // forest camp
+    { x: 150, y: 200, r: 100 },  // dressingRoom
+    { x: 150, y: 550, r: 100 },  // jamFactory
     { x: 350, y: 250, r: 100 },  // waterWell
     { x: 950, y: 220, r: 110 },  // cowPasture
     { x: 500, y: 850, r: 110 },  // sawmill
@@ -81,22 +106,20 @@ const generateTrees = (): Tree[] => {
 
   // We define 5 major forest groves / clusters
   const groves = [
-    { x: 180, y: 520, count: 48, radius: 130 }, // dense western grove
-    { x: 580, y: 160, count: 40, radius: 110 }, // north-central grove
-    { x: 1200, y: 980, count: 48, radius: 130 }, // south-east grove
-    { x: 150, y: 980, count: 40, radius: 110 }, // south-west grove
-    { x: 1320, y: 350, count: 36, radius: 100 }, // eastern grove
+    { x: 180, y: 520, count: 48, radius: 130 },
+    { x: 580, y: 160, count: 40, radius: 110 },
+    { x: 1200, y: 980, count: 48, radius: 130 },
+    { x: 150, y: 980, count: 40, radius: 110 },
+    { x: 1320, y: 350, count: 36, radius: 100 },
   ];
 
-  // 1. Generate trees in groves (clustered)
   groves.forEach(grove => {
     for (let i = 0; i < grove.count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const dist = Math.pow(Math.random(), 0.75) * grove.radius; // slightly denser near center
+      const dist = Math.pow(Math.random(), 0.75) * grove.radius;
       const tx = Math.floor(grove.x + Math.cos(angle) * dist);
       const ty = Math.floor(grove.y + Math.sin(angle) * dist);
 
-      // Keep within map boundaries
       const boundedX = Math.max(40, Math.min(1460, tx));
       const boundedY = Math.max(40, Math.min(1060, ty));
 
@@ -124,35 +147,6 @@ const generateTrees = (): Tree[] => {
     }
   });
 
-  // 2. Add some scattered standalone trees on the rest of the map
-  const scatteredCount = 40;
-  for (let i = 0; i < scatteredCount; i++) {
-    const rx = Math.floor(Math.random() * 1400 + 50);
-    const ry = Math.floor(Math.random() * 1000 + 50);
-
-    const nearStation = exclusionZones.some(zone => {
-      const d = Math.sqrt((rx - zone.x) ** 2 + (ry - zone.y) ** 2);
-      return d < zone.r;
-    });
-
-    const tooClose = list.some(t => {
-      const d = Math.sqrt((rx - t.x) ** 2 + (ry - t.y) ** 2);
-      return d < 32;
-    });
-
-    if (!nearStation && !tooClose) {
-      list.push({
-        id: id++,
-        x: rx,
-        y: ry,
-        scale: 0.75 + Math.random() * 0.4,
-        status: 'normal',
-        regrowTimeLeft: 0,
-        chopProgress: 0,
-      });
-    }
-  }
-
   return list;
 };
 
@@ -162,21 +156,6 @@ const initialDeers = (): Deer[] => [
   { id: 3, x: 600, y: 280, targetX: 600, targetY: 280, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
   { id: 4, x: 1200, y: 850, targetX: 1200, targetY: 850, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
   { id: 5, x: 700, y: 650, targetX: 700, targetY: 650, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 6, x: 200, y: 750, targetX: 200, targetY: 750, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 7, x: 1000, y: 700, targetX: 1000, targetY: 700, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 8, x: 450, y: 350, targetX: 450, targetY: 350, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 9, x: 850, y: 550, targetX: 850, targetY: 550, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 10, x: 1300, y: 150, targetX: 1300, targetY: 150, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 11, x: 550, y: 950, targetX: 550, targetY: 950, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 12, x: 1400, y: 450, targetX: 1400, targetY: 450, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 13, x: 150, y: 350, targetX: 150, targetY: 350, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 14, x: 900, y: 950, targetX: 900, targetY: 950, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 15, x: 1150, y: 300, targetX: 1150, targetY: 300, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 16, x: 380, y: 600, targetX: 380, targetY: 600, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 17, x: 1100, y: 150, targetX: 1100, targetY: 150, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 18, x: 750, y: 850, targetX: 750, targetY: 850, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
-  { id: 19, x: 250, y: 150, targetX: 250, targetY: 150, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'left' },
-  { id: 20, x: 1350, y: 850, targetX: 1350, targetY: 850, health: 2, status: 'normal', respawnTimeLeft: 0, facing: 'right' },
 ];
 
 const getInitialState = (): GameState => {
@@ -206,6 +185,17 @@ const getInitialState = (): GameState => {
       progress: 0,
       isProcessing: false,
     },
+    jamFactory: {
+      unlocked: true,
+      level: 1,
+      appleInput: 0,
+      honeyInput: 0,
+      jamOutput: 0,
+      honeyJamOutput: 0,
+      progress: 0,
+      isProcessing: false,
+    },
+    appleBushes: generateAppleBushes(),
     workers: {
       harvest: 0,
       process: 0,
@@ -225,6 +215,10 @@ const getInitialState = (): GameState => {
       totalCratesProduced: 0,
       totalMilkProduced: 0,
       totalMeatHarvested: 0,
+      totalApplesHarvested: 0,
+      totalHoneyHarvested: 0,
+      totalJamProduced: 0,
+      totalHoneyJamProduced: 0,
       totalMoneyEarned: 0,
     },
     activeModal: 'none',
@@ -241,15 +235,9 @@ export const useGameStore = create<FullStore>((set, get) => ({
       let px = state.player.x + dx;
       let py = state.player.y + dy;
 
-      // Wrap horizontal coordinates (x-axis)
-      if (px < 0) {
-        px += 1500;
-      } else if (px > 1500) {
-        px -= 1500;
-      }
-
-      // Bound clamping for vertical coordinates (y-axis)
-      py = Math.max(15, Math.min(1085, py));
+      // Clamp player position within map bounds (x: 20-1480, y: 20-1080)
+      px = Math.max(20, Math.min(1480, px));
+      py = Math.max(20, Math.min(1080, py));
 
       // Determine facing direction
       let facing = state.player.facing;
@@ -551,28 +539,23 @@ export const useGameStore = create<FullStore>((set, get) => ({
 
   sellItems: () => {
     set((state) => {
-      const planks = state.player.backpack.planks;
-      const crates = state.player.backpack.crates;
-      const milk = state.player.backpack.milk;
-      const meat = state.player.backpack.meat;
+      let totalEarnings = 0;
+      const updatedBackpack = { ...state.player.backpack };
 
-      if (planks > 0 || crates > 0 || milk > 0 || meat > 0) {
-        const plankEarnings = planks * BALANCE.plankSellPrice;
-        const crateEarnings = crates * BALANCE.crateSellPrice;
-        const milkEarnings = milk * 30; // $30 per Milk
-        const meatEarnings = meat * 45; // $45 per Meat
-        const totalEarnings = plankEarnings + crateEarnings + milkEarnings + meatEarnings;
+      for (const itemId of Object.keys(ITEMS) as Array<keyof Backpack>) {
+        const amount = updatedBackpack[itemId] || 0;
+        const sellPrice = ITEMS[itemId].sellPrice;
+        if (amount > 0 && sellPrice > 0) {
+          totalEarnings += amount * sellPrice;
+          updatedBackpack[itemId] = 0;
+        }
+      }
 
+      if (totalEarnings > 0) {
         return {
           player: {
             ...state.player,
-            backpack: {
-              ...state.player.backpack,
-              planks: 0,
-              crates: 0,
-              milk: 0,
-              meat: 0,
-            },
+            backpack: updatedBackpack,
           },
           money: state.money + totalEarnings,
           stats: {
@@ -583,6 +566,33 @@ export const useGameStore = create<FullStore>((set, get) => ({
       }
       return {};
     });
+  },
+
+  unlockJamFactory: () => {
+    const cost = 800;
+    if (!get().jamFactory.unlocked && get().money >= cost) {
+      set((state) => ({
+        money: state.money - cost,
+        jamFactory: {
+          ...state.jamFactory,
+          unlocked: true,
+        },
+      }));
+    }
+  },
+
+  updateOutfit: (outfit: Partial<PlayerOutfit>) => {
+    set((state) => ({
+      player: {
+        ...state.player,
+        outfit: {
+          shirtColor: outfit.shirtColor || state.player.outfit?.shirtColor || '#dc2626',
+          overallsColor: outfit.overallsColor || state.player.outfit?.overallsColor || '#1e3a8a',
+          hatColor: outfit.hatColor || state.player.outfit?.hatColor || '#451a03',
+          skinColor: outfit.skinColor || state.player.outfit?.skinColor || '#fed7aa',
+        },
+      },
+    }));
   },
 
   buyBackpackUpgrade: () => {
@@ -730,12 +740,26 @@ export const useGameStore = create<FullStore>((set, get) => ({
     }
   },
 
+  buyJamFactoryUpgrade: () => {
+    const level = get().jamFactory.level;
+    const cost = getJamFactoryUpgradeCost(level);
+    if (get().money >= cost) {
+      set((state) => ({
+        money: state.money - cost,
+        jamFactory: {
+          ...state.jamFactory,
+          level: state.jamFactory.level + 1,
+        },
+      }));
+    }
+  },
+
   buyWorkerSpeedUpgrade: () => {
     const level = get().workerSpeedLevel;
     const maxLevel = 5;
     if (level >= maxLevel) return;
     
-    const cost = Math.round(BALANCE.workers.speedUpgradeBaseCost * Math.pow(BALANCE.workers.speedUpgradeGrowth, level - 1));
+    const cost = getUpgradeCost(level, BALANCE.workers.speedUpgradeBaseCost, BALANCE.workers.speedUpgradeGrowth);
     if (get().money >= cost) {
       set((state) => ({
         money: state.money - cost,
@@ -750,7 +774,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
     }
   },
 
-  setActiveModal: (modal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats') => {
+  setActiveModal: (modal: 'none' | 'instructions' | 'upgrades' | 'recruitment' | 'stats' | 'outfit' | 'dressingRoom') => {
     set({ activeModal: modal });
   },
 
@@ -838,7 +862,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
     // 4. Sawmill Progress Calculations
     set((state) => {
       const sawmillTimeMs = getSawmillProcessingTimeMs(state.sawmill.level);
-      const progressPerTick = (BALANCE.tickMs / sawmillTimeMs) * 100;
+      const progressPerTick = getProgressPerTick(sawmillTimeMs);
       
       const updatedSawmill = { ...state.sawmill };
 
@@ -873,7 +897,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
       if (!state.crateMachine.unlocked) return {};
 
       const crateTimeMs = getCrateMachineProcessingTimeMs(state.crateMachine.level);
-      const progressPerTick = (BALANCE.tickMs / crateTimeMs) * 100;
+      const progressPerTick = getProgressPerTick(crateTimeMs);
       
       const updatedCrateMachine = { ...state.crateMachine };
 
@@ -906,7 +930,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
     // 6. Cow Pasture Progress Calculations
     set((state) => {
       const feedTimeMs = getCowPastureProcessingTimeMs(state.cowPasture.level);
-      const progressPerTick = (BALANCE.tickMs / feedTimeMs) * 100;
+      const progressPerTick = getProgressPerTick(feedTimeMs);
       
       const updatedCowPasture = { ...state.cowPasture };
 
@@ -936,25 +960,76 @@ export const useGameStore = create<FullStore>((set, get) => ({
       };
     });
 
+    // 6.5 Jam Factory Progress Calculations
+    set((state) => {
+      if (!state.jamFactory.unlocked) return {};
+
+      const processingTimeMs = getJamFactoryProcessingTimeMs(state.jamFactory.level);
+      const progressPerTick = getProgressPerTick(processingTimeMs);
+      const updatedJamFactory = { ...state.jamFactory };
+
+      // Recipe 1: Honey Jam (1 Apple + 1 Honey -> 1 Honey Jam 🏺) - High Value Recipe
+      if (updatedJamFactory.appleInput >= 1 && updatedJamFactory.honeyInput >= 1 && !updatedJamFactory.isProcessing) {
+        updatedJamFactory.appleInput -= 1;
+        updatedJamFactory.honeyInput -= 1;
+        updatedJamFactory.isProcessing = true;
+        updatedJamFactory.progress = 0;
+      } 
+      // Recipe 2: Standard Apple Jam (2 Apples -> 1 Apple Jam 🫙)
+      else if (updatedJamFactory.appleInput >= 2 && !updatedJamFactory.isProcessing) {
+        updatedJamFactory.appleInput -= 2;
+        updatedJamFactory.isProcessing = true;
+        updatedJamFactory.progress = 0;
+      }
+
+      let jamOutputDelta = 0;
+      let honeyJamOutputDelta = 0;
+      if (updatedJamFactory.isProcessing) {
+        updatedJamFactory.progress += progressPerTick;
+        if (updatedJamFactory.progress >= 100) {
+          updatedJamFactory.progress = 0;
+          updatedJamFactory.isProcessing = false;
+          
+          if (state.jamFactory.honeyInput > 0 || updatedJamFactory.honeyInput > 0) {
+            updatedJamFactory.honeyJamOutput += 1;
+            honeyJamOutputDelta = 1;
+          } else {
+            updatedJamFactory.jamOutput += 1;
+            jamOutputDelta = 1;
+          }
+        }
+      }
+
+      return {
+        jamFactory: updatedJamFactory,
+        stats: {
+          ...state.stats,
+          totalJamProduced: state.stats.totalJamProduced + jamOutputDelta,
+          totalHoneyJamProduced: state.stats.totalHoneyJamProduced + honeyJamOutputDelta,
+        },
+      };
+    });
+
     // 7. Player Auto-Interactions based on proximity to entities & stations
     const player = get().player;
     let isInteractingAny = false;
+    let currentActionType: 'harvesting' | 'hunting' | 'gathering' | 'picking' | 'none' = 'none';
 
     // A. Chop nearby trees (can chop any tree on map)
     set((state) => {
       let treeChopped = false;
       const toolsLevel = state.player.toolsLevel || 1;
-      const requiredHits = toolsLevel >= 2 ? 1 : 2; // 2 hits base, 1 hit if tools level >= 2
+      const requiredHits = toolsLevel >= 2 ? 1 : 2;
 
       const updatedTrees = state.trees.map(t => {
-        if (treeChopped) return t; // Only chop one tree at a time
+        if (treeChopped) return t;
         if (t.status === 'normal' || t.status === 'shake') {
           const dist = Math.sqrt((player.x - t.x) ** 2 + (player.y - t.y) ** 2);
           if (dist < 45) {
             treeChopped = true;
             isInteractingAny = true;
+            currentActionType = 'harvesting';
             
-            // Increment chop progress
             const nextChop = t.chopProgress + 1;
             if (nextChop >= requiredHits) {
               return {
@@ -1012,7 +1087,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
         
         return {
           trees: updatedTrees,
-          player: { ...state.player, backpack, isInteracting: true },
+          player: { ...state.player, backpack, isInteracting: true, actionType: 'harvesting' },
           groundItems,
           stats,
         };
@@ -1020,11 +1095,80 @@ export const useGameStore = create<FullStore>((set, get) => ({
       return {};
     });
 
-    // B. Hunt nearby deers
+    // B. Pick Apple Bushes & Honey Drop Chance
+    set((state) => {
+      let bushPicked = false;
+      const capacity = getBackpackCapacity(state.player.backpackLevel);
+
+      const updatedBushes = state.appleBushes.map(b => {
+        if (b.hasFruit) {
+          const dist = Math.sqrt((player.x - b.x) ** 2 + (player.y - b.y) ** 2);
+          if (dist < 45 && !bushPicked) {
+            bushPicked = true;
+            isInteractingAny = true;
+            currentActionType = 'picking';
+            return { ...b, hasFruit: false, regrowTimeLeft: 40 }; // ~10 seconds regrow
+          }
+        } else {
+          const nextTime = b.regrowTimeLeft - 1;
+          if (nextTime <= 0) {
+            return { ...b, hasFruit: true, regrowTimeLeft: 0 };
+          }
+          return { ...b, regrowTimeLeft: nextTime };
+        }
+        return b;
+      });
+
+      if (bushPicked) {
+        let backpack = { ...state.player.backpack };
+        let stats = { ...state.stats };
+        let groundItems = [...state.groundItems];
+
+        // Add Apple
+        if (backpack.apple < capacity) {
+          backpack.apple += 1;
+          stats.totalApplesHarvested += 1;
+        } else {
+          groundItems.push({
+            id: `apple-${Date.now()}`,
+            type: 'apple',
+            x: player.x + (Math.random() - 0.5) * 20,
+            y: player.y + (Math.random() - 0.5) * 20,
+            amount: 1,
+          });
+        }
+
+        // 35% chance to drop Rare Honey 🍯
+        if (Math.random() < 0.35) {
+          if (backpack.honey < capacity) {
+            backpack.honey += 1;
+            stats.totalHoneyHarvested += 1;
+          } else {
+            groundItems.push({
+              id: `honey-${Date.now()}`,
+              type: 'honey',
+              x: player.x + (Math.random() - 0.5) * 20,
+              y: player.y + (Math.random() - 0.5) * 20,
+              amount: 1,
+            });
+          }
+        }
+
+        return {
+          appleBushes: updatedBushes,
+          player: { ...state.player, backpack, isInteracting: true, actionType: 'picking' },
+          groundItems,
+          stats,
+        };
+      }
+      return { appleBushes: updatedBushes };
+    });
+
+    // C. Hunt nearby deers
     set((state) => {
       let deerHunted = false;
       const toolsLevel = state.player.toolsLevel || 1;
-      const dmg = toolsLevel >= 2 ? 2 : 1; // 2 dmg if upgraded tools, kills in 1 hit!
+      const dmg = toolsLevel >= 2 ? 2 : 1;
 
       const updatedDeers = state.deers.map(d => {
         if (deerHunted) return d;
@@ -1033,6 +1177,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
           if (dist < 45) {
             deerHunted = true;
             isInteractingAny = true;
+            currentActionType = 'hunting';
             
             const nextHealth = d.health - dmg;
             if (nextHealth <= 0) {
@@ -1040,7 +1185,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
                 ...d,
                 status: 'dead' as const,
                 health: 0,
-                respawnTimeLeft: 80, // ~20 seconds to respawn
+                respawnTimeLeft: 80,
               };
             } else {
               return {
@@ -1091,7 +1236,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
 
         return {
           deers: updatedDeers,
-          player: { ...state.player, backpack, isInteracting: true },
+          player: { ...state.player, backpack, isInteracting: true, actionType: 'hunting' },
           groundItems,
           stats,
         };
@@ -1099,7 +1244,7 @@ export const useGameStore = create<FullStore>((set, get) => ({
       return {};
     });
 
-    // H. Auto-pickup nearby ground items
+    // D. Auto-pickup nearby ground items
     set((state) => {
       if (state.groundItems.length === 0) return {};
       const capacity = getBackpackCapacity(state.player.backpackLevel);
@@ -1119,9 +1264,9 @@ export const useGameStore = create<FullStore>((set, get) => ({
 
             if (takeAmount < item.amount) {
               item.amount -= takeAmount;
-              return true; // keep on ground with reduced amount
+              return true;
             }
-            return false; // fully picked up, remove from ground
+            return false;
           }
         }
         return true;
@@ -1136,14 +1281,13 @@ export const useGameStore = create<FullStore>((set, get) => ({
       return {};
     });
 
-    // C. Water Well Pump Station: x: 350, y: 250
+    // Station Proximity Interactions
     const distToWater = getDistance(player.x, player.y, 350, 250);
     if (distToWater < 55) {
       get().pumpWater();
       isInteractingAny = true;
     }
 
-    // D. Cow Pasture Station: x: 950, y: 220
     const distToCowDeposit = getDistance(player.x, player.y, 900, 220);
     const distToCowCollect = getDistance(player.x, player.y, 1000, 220);
     if (distToCowDeposit < 55) {
@@ -1155,7 +1299,49 @@ export const useGameStore = create<FullStore>((set, get) => ({
       isInteractingAny = true;
     }
 
-    // E. Sawmill Station: x: 500, y: 850
+    // Jam Factory Station (150, 550) - Proximity Deposit & Collect
+    const distToJamStation = getDistance(player.x, player.y, 150, 550);
+    if (distToJamStation < 85 && get().jamFactory.unlocked) {
+      set((state) => {
+        const capacity = getBackpackCapacity(state.player.backpackLevel);
+        let backpack = { ...state.player.backpack };
+        let jamFactory = { ...state.jamFactory };
+        let changed = false;
+
+        // Auto deposit inputs (apples & honey)
+        if (backpack.apple > 0) {
+          jamFactory.appleInput += backpack.apple;
+          backpack.apple = 0;
+          changed = true;
+        }
+        if (backpack.honey > 0) {
+          jamFactory.honeyInput += backpack.honey;
+          backpack.honey = 0;
+          changed = true;
+        }
+
+        // Auto collect outputs (jam & honeyJam)
+        if (jamFactory.jamOutput > 0 && backpack.jam < capacity) {
+          const take = Math.min(capacity - backpack.jam, jamFactory.jamOutput);
+          backpack.jam += take;
+          jamFactory.jamOutput -= take;
+          changed = true;
+        }
+        if (jamFactory.honeyJamOutput > 0 && backpack.honeyJam < capacity) {
+          const take = Math.min(capacity - backpack.honeyJam, jamFactory.honeyJamOutput);
+          backpack.honeyJam += take;
+          jamFactory.honeyJamOutput -= take;
+          changed = true;
+        }
+
+        if (changed) {
+          return { player: { ...state.player, backpack }, jamFactory };
+        }
+        return {};
+      });
+      isInteractingAny = true;
+    }
+
     const distToSawmillInput = getDistance(player.x, player.y, 440, 850);
     const distToSawmillOutput = getDistance(player.x, player.y, 560, 850);
     if (distToSawmillInput < 55) {
@@ -1167,7 +1353,6 @@ export const useGameStore = create<FullStore>((set, get) => ({
       isInteractingAny = true;
     }
 
-    // F. Crate Machine Station: x: 950, y: 850
     const distToCrateInput = getDistance(player.x, player.y, 890, 850);
     const distToCrateOutput = getDistance(player.x, player.y, 1010, 850);
     if (distToCrateInput < 55) {
@@ -1179,16 +1364,15 @@ export const useGameStore = create<FullStore>((set, get) => ({
       isInteractingAny = true;
     }
 
-    // G. Sell Station: x: 1350, y: 600
     const distToSell = getDistance(player.x, player.y, 1350, 600);
     if (distToSell < 65) {
       get().sellItems();
       isInteractingAny = true;
     }
 
-    if (!isInteractingAny && player.isInteracting) {
+    if (!isInteractingAny && (player.isInteracting || player.actionType !== 'none')) {
       set((state) => ({
-        player: { ...state.player, isInteracting: false }
+        player: { ...state.player, isInteracting: false, actionType: 'none' }
       }));
     }
   },
