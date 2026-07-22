@@ -45,6 +45,21 @@
   }
 }
 
+@keyframes tooltipIn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.animate-tooltip-in {
+  animation: tooltipIn 0.12s ease-out;
+}
+
 @keyframes pulse-soft {
   0%, 100% {
     transform: scale(1);
@@ -82,12 +97,18 @@ path.scenic-path {
   100% { transform: scale(1); opacity: 1; }
 }
 
+html {
+  overflow: hidden;
+  height: 100%;
+}
+
 body {
   background-color: #1a231e;
   background-image: radial-gradient(circle at center, #27342c 0%, #1a231e 100%);
   margin: 0;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow: hidden;
+  height: 100%;
   color: #e0e7e1;
 }
 
@@ -129,6 +150,23 @@ body {
   0%, 100% { transform: rotate(0deg); }
   35% { transform: rotate(-35deg); }
   70% { transform: rotate(30deg); }
+}
+
+@keyframes bow-shoot {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  40% { transform: translate(-3px, -2px) rotate(-15deg); }
+  80% { transform: translate(4px, 1px) rotate(10deg); }
+}
+
+@keyframes sickle-sweep {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-45deg); }
+  75% { transform: rotate(45deg); }
+}
+
+@keyframes apple-reach {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px) scale(1.1); }
 }
 
 @keyframes tree-shake {
@@ -217,5 +255,26 @@ body {
   50% { transform: translateX(0px) scale(1.05); }
   85% { opacity: 1; }
   100% { transform: translateX(35px) scale(0.9); opacity: 0; }
+}
+
+/* Fast flying item animations - speed up placement/pickup */
+@keyframes fly-item-fast {
+  0% { transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+/* Triangle stacking animation for ground items */
+@keyframes stack-item-appear {
+  0% { transform: translate(-50%, -50%) scale(0.5) rotate(0deg); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1.2) rotate(5deg); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+}
+
+.animate-stack-appear {
+  animation: stack-item-appear 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.2) forwards;
+}
+
+.animate-fly-fast {
+  animation: fly-item-fast 0.4s ease-out forwards;
 }
 
