@@ -1,7 +1,7 @@
 export const BALANCE = {
   // Timing
-  tickMs: 100,
-  playerSpeed: 12,
+  tickMs: 16,
+  playerSpeed: 6,
 
   // Economy & Values
   plankSellPrice: 6,
@@ -54,11 +54,14 @@ export const BALANCE = {
     crate: 2000,
     hunter: 500,
     gatherer: 400,
+    picker: 350,
+    carrier: 600,
   },
   // Worker carry capacity now matches player backpack capacity
   // This will be dynamically calculated based on player backpack level
   workerMoveSpeed: 6,
   workers: {
+    maxWorkers: 10,
     speedUpgradeBaseCost: 1000,
     speedUpgradeGrowth: 2.0,
   },

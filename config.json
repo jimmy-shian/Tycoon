@@ -1,7 +1,7 @@
 {
   "timing": {
-    "tickMs": 100,
-    "playerSpeed": 12
+    "tickMs": 500,
+    "playerSpeed": 5
   },
   "economy": {
     "plankSellPrice": 6,
@@ -72,8 +72,8 @@
   },
   "forest": {
     "expansionCost": 1000,
-    "regrowTicks": 55,
-    "deerRespawnTicks": 80,
+    "regrowTicks": 1000,
+    "deerRespawnTicks": 1200,
     "deerHuntDamage": {
       "base": 1,
       "upgraded": 2
