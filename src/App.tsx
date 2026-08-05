@@ -1,25 +1,32 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useGameStore } from './state/gameStore';
 import { useGameLoop } from './hooks/useGameLoop';
-import { useKeyboard } from './hooks/useKeyboard';
-import { GameCanvas } from './components/GameCanvas';
-import { UpgradesPanel } from './components/UpgradesPanel';
+import { ThreeCanvas } from './components/ThreeCanvas';
+import { FishingHUD } from './components/FishingHUD';
+import { OceanShopModal } from './components/OceanShopModal';
+import { KitchenModal } from './components/KitchenModal';
+import { MarketModal } from './components/MarketModal';
+import { EncyclopediaModal } from './components/EncyclopediaModal';
 
 export default function App() {
-  // Boot up custom real-time game loop & keyboard listener
+  // Start high-precision 60 FPS game loop
   useGameLoop();
-  useKeyboard();
+
+  const { activeModal } = useGameStore();
 
   return (
-    <div className="w-full h-full h-screen bg-[#111c15] text-[#e0e7e1] flex flex-col items-center justify-center p-0 sm:p-4 selection:bg-[#7bd88f] selection:text-black font-sans overflow-hidden">
-      {/* Main Game Visual Canvas Box - Responsive Portrait & Landscape */}
-      <div className="w-full h-full sm:max-w-[800px] sm:h-[88vh] sm:max-h-[620px] my-auto flex flex-col justify-center overflow-hidden">
-        <GameCanvas />
-      </div>
+    <div className="relative w-screen h-screen overflow-hidden bg-[#0e2338] font-sans select-none">
+      {/* 3D Fixed Camera Three.js Ocean Canvas */}
+      <ThreeCanvas />
 
-      {/* Overlay Shop and Upgrades Modal */}
-      <UpgradesPanel />
+      {/* Modern Glassmorphism Game HUD Overlay */}
+      <FishingHUD />
+
+      {/* Conditional Modals */}
+      {activeModal === 'shop' && <OceanShopModal />}
+      {activeModal === 'kitchen' && <KitchenModal />}
+      {activeModal === 'market' && <MarketModal />}
+      {activeModal === 'encyclopedia' && <EncyclopediaModal />}
     </div>
   );
 }
-

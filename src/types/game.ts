@@ -73,7 +73,7 @@ export interface JamFactoryState {
 
 export interface Worker {
   id: string;
-  type: 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer';
+  type: 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer' | 'picker' | 'carrier';
   x: number;
   y: number;
   targetX: number;
@@ -140,6 +140,8 @@ export interface GameState {
     crate: number;
     hunter: number;
     gatherer: number;
+    picker: number;
+    carrier: number;
   };
   workerSpeedLevel: number;
   workerEntities: Worker[];

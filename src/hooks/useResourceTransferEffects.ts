@@ -127,7 +127,7 @@ export function useResourceTransferEffects(
         prev
           .map((item) => ({
             ...item,
-            progress: Math.min(1, item.progress + delta * 5), // 2x faster
+            progress: Math.min(1, item.progress + delta * 2.5),
           }))
           .filter((item) => item.progress < 1)
       );

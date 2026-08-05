@@ -7,7 +7,7 @@ interface PixelArtSpriteProps {
   isMoving: boolean;
   isInteracting: boolean;
   actionType?: 'harvesting' | 'hunting' | 'gathering' | 'picking' | 'none';
-  type: 'player' | 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer';
+  type: 'player' | 'harvest' | 'process' | 'sell' | 'crate' | 'hunter' | 'gatherer' | 'picker' | 'carrier';
   carryType?: 'wood' | 'plank' | 'crate' | 'meat' | 'water' | 'milk' | 'apple' | 'honey' | 'jam' | 'honeyJam' | 'none';
   carryAmount?: number;
   backpack?: Backpack;
@@ -138,7 +138,15 @@ export function PixelArtSprite({
   } else if (type === 'gatherer') {
     primaryColor = '#0891b2';
     overallsColor = '#164e63';
-    hatColor = '#0e7490';
+    hatColor = '#155e75';
+  } else if (type === 'picker') {
+    primaryColor = '#eab308';
+    overallsColor = '#713f12';
+    hatColor = '#a16207';
+  } else if (type === 'carrier') {
+    primaryColor = '#6366f1';
+    overallsColor = '#1e1b4b';
+    hatColor = '#3730a3';
   }
 
   const [displayedCount, setDisplayedCount] = React.useState(carryAmount);

@@ -1,21 +1,37 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useGameStore } from '../state/gameStore';
-import { BALANCE } from '../config/balance';
 
 /**
- * Custom hook to start and maintain the game loop.
- * Triggers the store tick action every 250ms.
+ * High-precision game loop hook running on requestAnimationFrame.
+ * Drives countdown timers, active buffs, and auto-fisher assistance.
  */
 export function useGameLoop() {
-  const tick = useGameStore((state) => state.tick);
+  const tickGameLoop = useGameStore((state) => state.tickGameLoop);
+  const lastTimeRef = useRef<number>(performance.now());
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      tick();
-    }, BALANCE.tickMs);
+    let animationFrameId: number;
+
+    const loop = (currentTime: number) => {
+      const deltaTime = (currentTime - lastTimeRef.current) / 1000;
+      lastTimeRef.current = currentTime;
+
+      // Cap max delta time to 0.1s to avoid jumps when tab out
+      const cappedDeltaSec = Math.min(deltaTime, 0.1);
+
+      try {
+        tickGameLoop(cappedDeltaSec);
+      } catch (e) {
+        console.error('[useGameLoop] tick error:', e);
+      }
+
+      animationFrameId = requestAnimationFrame(loop);
+    };
+
+    animationFrameId = requestAnimationFrame(loop);
 
     return () => {
-      clearInterval(interval);
+      cancelAnimationFrame(animationFrameId);
     };
-  }, [tick]);
+  }, [tickGameLoop]);
 }

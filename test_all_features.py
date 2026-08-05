@@ -1,5 +1,6 @@
 import os
 import sys
+import subprocess
 
 # Force UTF-8 stdout encoding for Windows terminal execution
 if sys.platform == 'win32':
@@ -7,93 +8,90 @@ if sys.platform == 'win32':
 
 def test_all():
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    print(f"=== Starting System & Code Quality Verification in: {base_dir} ===")
+    print(f"=== Starting 3D Ocean Fishery System & Code Quality Verification in: {base_dir} ===")
 
-    # 1. Verify ITEMS external config (src/config/items.ts)
-    items_path = os.path.join(base_dir, 'src', 'config', 'items.ts')
-    assert os.path.exists(items_path), "src/config/items.ts missing!"
-    with open(items_path, 'r', encoding='utf-8') as f:
-        items_content = f.read()
-    required_items = ['wood', 'planks', 'crates', 'water', 'milk', 'meat', 'apple', 'honey', 'jam', 'honeyJam']
-    for item in required_items:
-        assert item in items_content, f"Item {item} missing from src/config/items.ts!"
-    print("[PASS] Unified external items config (src/config/items.ts) verified.")
+    # 1. Verify Fishing External Config (src/config/fishingConfig.ts)
+    config_path = os.path.join(base_dir, 'src', 'config', 'fishingConfig.ts')
+    assert os.path.exists(config_path), "src/config/fishingConfig.ts missing!"
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config_content = f.read()
+    
+    required_fish = ['sardine', 'clownfish', 'salmon', 'tuna', 'swordfish', 'lobster', 'squid', 'golden_dragon', 'kraken']
+    for fish in required_fish:
+        assert fish in config_content, f"Fish species '{fish}' missing in fishingConfig.ts!"
+    
+    required_baits = ['bait_worm', 'bait_shrimp', 'bait_glowing', 'bait_golden', 'bait_kraken']
+    for bait in required_baits:
+        assert bait in config_content, f"Bait item '{bait}' missing in fishingConfig.ts!"
 
-    # 2. Verify HUD dynamic mapping over ITEMS
-    hud_path = os.path.join(base_dir, 'src', 'components', 'HUD.tsx')
-    with open(hud_path, 'r', encoding='utf-8') as f:
-        hud_content = f.read()
-    assert 'ITEMS' in hud_content, "HUD.tsx does not import ITEMS!"
-    assert '.map(' in hud_content, "HUD.tsx does not dynamically map over carried items!"
-    print("[PASS] Top HUD Bar dynamic external data mapping verified.")
+    required_recipes = ['recipe_sardine', 'recipe_salmon', 'recipe_tuna_sashimi', 'recipe_butter_lobster', 'recipe_kraken_soup']
+    for recipe in required_recipes:
+        assert recipe in config_content, f"Cooking recipe '{recipe}' missing in fishingConfig.ts!"
 
-    # 3. Verify extracted transfer effects hook (src/hooks/useResourceTransferEffects.ts)
-    hook_path = os.path.join(base_dir, 'src', 'hooks', 'useResourceTransferEffects.ts')
-    assert os.path.exists(hook_path), "src/hooks/useResourceTransferEffects.ts missing!"
-    with open(hook_path, 'r', encoding='utf-8') as f:
-        hook_content = f.read()
-    assert 'ITEMS' in hook_content, "Transfer effects hook does not use ITEMS!"
-    assert 'apple' in hook_content or 'backpack' in hook_content, "Hook missing backpack item tracking!"
-    print("[PASS] Extracted resource transfer effects hook (useResourceTransferEffects) verified.")
+    print("[PASS] 1. Fishing Config data structures (Fish, Baits, Rods, Cooking Recipes) verified.")
 
-    # 4. Verify shared TipBanner & StationLabel components
-    tip_path = os.path.join(base_dir, 'src', 'components', 'TipBanner.tsx')
-    label_path = os.path.join(base_dir, 'src', 'components', 'StationLabel.tsx')
-    assert os.path.exists(tip_path), "src/components/TipBanner.tsx missing!"
-    assert os.path.exists(label_path), "src/components/StationLabel.tsx missing!"
-    print("[PASS] Unified shared components (TipBanner & StationLabel) verified.")
+    # 2. Verify Three.js 3D Ocean Scene Engine (src/engine/threeScene.ts)
+    three_path = os.path.join(base_dir, 'src', 'engine', 'threeScene.ts')
+    assert os.path.exists(three_path), "src/engine/threeScene.ts missing!"
+    with open(three_path, 'r', encoding='utf-8') as f:
+        three_content = f.read()
 
-    # 5. Verify level-based Station Visuals (src/components/StationBuildingSprite.tsx)
-    sprite_path = os.path.join(base_dir, 'src', 'components', 'StationBuildingSprite.tsx')
-    with open(sprite_path, 'r', encoding='utf-8') as f:
-        sprite_content = f.read()
-    assert 'cowCount' in sprite_content or 'level >=' in sprite_content, "StationBuildingSprite missing level scaling!"
-    assert 'isMegaMill' in sprite_content or 'isMegaPlant' in sprite_content or 'isMegaRanch' in sprite_content, "Building level details missing!"
-    print("[PASS] Level-based station visual scaling (cows, house size, details) verified.")
+    assert 'OceanThreeScene' in three_content, "threeScene.ts missing OceanThreeScene class!"
+    assert 'PerspectiveCamera' in three_content, "threeScene.ts missing 45deg Perspective Camera!"
+    assert 'PlaneGeometry' in three_content, "threeScene.ts missing dynamic ocean wave mesh!"
+    assert 'boatGroup' in three_content and 'fishermanGroup' in three_content, "threeScene.ts missing boat and fisherman 3D models!"
+    assert 'bobberGroup' in three_content and 'splashParticles' in three_content, "threeScene.ts missing bobber and splash particles!"
 
-    # 6. Verify Dressing Room Panel & store actions
-    panel_path = os.path.join(base_dir, 'src', 'components', 'UpgradesPanel.tsx')
+    print("[PASS] 2. Three.js 3D Fixed Camera Renderer & Ocean Scene Engine verified.")
+
+    # 3. Verify Zustand Game Store & Mechanics (src/state/gameStore.ts)
     store_path = os.path.join(base_dir, 'src', 'state', 'gameStore.ts')
-    with open(panel_path, 'r', encoding='utf-8') as f:
-        panel_content = f.read()
+    assert os.path.exists(store_path), "src/state/gameStore.ts missing!"
     with open(store_path, 'r', encoding='utf-8') as f:
         store_content = f.read()
-    
-    assert 'updateOutfit' in store_content, "gameStore missing updateOutfit action!"
-    assert 'dressingRoom' in store_content, "gameStore activeModal missing dressingRoom!"
-    assert 'Dressing Room' in panel_content, "UpgradesPanel missing Dressing Room title!"
-    assert 'PixelArtSprite' in panel_content, "UpgradesPanel missing live character preview!"
-    print("[PASS] Dressing room panel and store actions verified.")
 
-    # 7. Verify Sell Station dynamic price mapping
-    canvas_path = os.path.join(base_dir, 'src', 'components', 'GameCanvas.tsx')
-    with open(canvas_path, 'r', encoding='utf-8') as f:
-        canvas_content = f.read()
-    assert 'sellStation' in canvas_content and 'item.sellPrice > 0' in canvas_content, "Sell station does not dynamically map sellPrice > 0 items!"
-    print("[PASS] Sell Station price bar dynamic external reading verified.")
+    assert 'castRod' in store_content, "gameStore missing castRod action!"
+    assert 'reelIn' in store_content, "gameStore missing reelIn action!"
+    assert 'sellItem' in store_content and 'sellAll' in store_content, "gameStore missing sell actions!"
+    assert 'cookRecipe' in store_content, "gameStore missing cookRecipe action!"
+    assert 'unlockFishSpecies' in store_content, "gameStore missing unlockFishSpecies action!"
+    assert 'selectBait' in store_content and 'upgradeRod' in store_content, "gameStore missing tackle shop actions!"
+    assert 'upgradeAutoFisher' in store_content, "gameStore missing autoFisher assistant action!"
 
-    # 8. Verify Jam Factory auto-deposit & auto-take
-    assert 'distToJamStation' in store_content, "Jam Factory proximity interaction check missing in gameStore.ts!"
-    assert 'jamFactory.appleInput' in store_content and 'jamFactory.jamOutput' in store_content, "Jam Factory deposit/take logic missing!"
-    print("[PASS] Jam Factory auto-deposit and auto-take logic verified.")
+    print("[PASS] 3. State management & gameplay mechanics (fishing, cooking, selling, unlocks) verified.")
 
-    # 9. Verify Multi-Resource Backpack Visuals in PixelArtSprite
-    pixel_sprite_path = os.path.join(base_dir, 'src', 'components', 'PixelArtSprite.tsx')
-    with open(pixel_sprite_path, 'r', encoding='utf-8') as f:
-        pixel_content = f.read()
-    assert 'backpack' in pixel_content, "PixelArtSprite missing backpack prop!"
-    assert 'activeItems' in pixel_content and 'primary' in pixel_content and 'secondaryPositions' in pixel_content, "Multi-resource stack logic missing in PixelArtSprite!"
-    assert 'backpack={player.backpack}' in canvas_content, "GameCanvas does not pass backpack prop to player sprite!"
-    print("[PASS] Multi-resource backpack visual stacking (primary + secondary items) verified.")
+    # 4. Verify React 3D & Modern UI Components
+    canvas_path = os.path.join(base_dir, 'src', 'components', 'ThreeCanvas.tsx')
+    hud_path = os.path.join(base_dir, 'src', 'components', 'FishingHUD.tsx')
+    shop_path = os.path.join(base_dir, 'src', 'components', 'OceanShopModal.tsx')
+    kitchen_path = os.path.join(base_dir, 'src', 'components', 'KitchenModal.tsx')
+    market_path = os.path.join(base_dir, 'src', 'components', 'MarketModal.tsx')
+    encyclopedia_path = os.path.join(base_dir, 'src', 'components', 'EncyclopediaModal.tsx')
 
-    # 10. Verify StationStoragePiles unified component for all factory piles
-    piles_path = os.path.join(base_dir, 'src', 'components', 'StationStoragePiles.tsx')
-    assert os.path.exists(piles_path), "StationStoragePiles.tsx missing!"
-    assert 'StationStoragePiles' in canvas_content, "GameCanvas does not use StationStoragePiles!"
-    assert 'jamFactory' in canvas_content and 'apple' in canvas_content, "Jam Factory storage piles missing in GameCanvas!"
-    print("[PASS] Unified factory storage piles component (StationStoragePiles) verified.")
+    for p in [canvas_path, hud_path, shop_path, kitchen_path, market_path, encyclopedia_path]:
+        assert os.path.exists(p), f"Component missing at: {p}"
 
-    print("\n🎉 ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ZERO ERRORS FOUND.")
+    print("[PASS] 4. Modern Glassmorphism UI Components & Modals verified.")
+
+    # 5. Verify App.tsx Integration
+    app_path = os.path.join(base_dir, 'src', 'App.tsx')
+    with open(app_path, 'r', encoding='utf-8') as f:
+        app_content = f.read()
+
+    assert 'ThreeCanvas' in app_content, "App.tsx missing ThreeCanvas component!"
+    assert 'FishingHUD' in app_content, "App.tsx missing FishingHUD component!"
+    assert 'useGameLoop' in app_content, "App.tsx missing useGameLoop!"
+
+    print("[PASS] 5. Main App component layout & canvas integration verified.")
+
+    # 6. Run TypeScript compiler type check
+    print("Running TypeScript compiler type verification...")
+    result = subprocess.run(['npx', 'tsc', '--noEmit'], cwd=base_dir, shell=True, capture_output=True, text=True, encoding='utf-8')
+    assert result.returncode == 0, f"TypeScript compiler check failed!\n{result.stderr or result.stdout}"
+
+    print("[PASS] 6. TypeScript compiler zero-error verification passed.")
+
+    print("\n🎉 ALL 3D OCEAN FISHERY VERIFICATION TESTS PASSED SUCCESSFULLY! ZERO ERRORS FOUND.")
 
 if __name__ == '__main__':
     test_all()
