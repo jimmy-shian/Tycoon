@@ -1,5 +1,12 @@
 import { create } from 'zustand';
-import { FISH_SPECIES, BAIT_ITEMS, ROD_UPGRADES, COOKING_RECIPES, FishSpecies } from '../config/fishingConfig';
+import {
+  FISH_SPECIES,
+  BAIT_ITEMS,
+  ROD_UPGRADES,
+  COOKING_RECIPES,
+  getOceanLuck,
+  getFisheryLevelInfo
+} from '../config/fishingConfig';
 
 export interface ActiveBuff {
   id: string;
@@ -18,6 +25,9 @@ export interface FloatingNotice {
 
 export interface GameState {
   gold: number;
+  totalMoneyEarned: number;
+  totalTimePlayedSec: number;
+
   inventory: { [itemId: string]: number };
   unlockedFish: string[];
   unlockedBaits: string[];
@@ -28,8 +38,11 @@ export interface GameState {
   // Fishing Minigame State
   fishingState: 'idle' | 'casting' | 'waiting' | 'biting' | 'reeling';
   biteTimer: number;
-  reelProgress: number; // 0 - 100
+  reelProgress: number;
   targetFishId: string | null;
+
+  // Boat Position (for camera/movement sync)
+  boatPos: { x: number; z: number };
 
   // Active Buffs & UI
   activeBuffs: ActiveBuff[];
@@ -37,9 +50,10 @@ export interface GameState {
   activeModal: 'shop' | 'kitchen' | 'market' | 'encyclopedia' | null;
 
   // Actions
-  castRod: () => void;
+  castRod: (targetX?: number, targetZ?: number) => void;
   reelIn: () => void;
   cancelFishing: () => void;
+  setBoatPos: (x: number, z: number) => void;
   sellItem: (itemId: string, count?: number) => void;
   sellAll: () => void;
   cookRecipe: (recipeId: string) => boolean;
@@ -58,6 +72,9 @@ const SAVE_KEY = 'ocean_fishery_save_v1';
 const getInitialState = () => {
   const defaultState = {
     gold: 150,
+    totalMoneyEarned: 0,
+    totalTimePlayedSec: 0,
+    boatPos: { x: 0, z: 0 },
     inventory: { sardine: 3, clownfish: 2 },
     unlockedFish: ['sardine', 'clownfish'],
     unlockedBaits: ['bait_worm'],
@@ -100,22 +117,25 @@ export const useGameStore = create<GameState>((set, get) => ({
     }));
   },
 
-  castRod: () => {
-    const { fishingState, unlockedFish, currentBaitId, activeBuffs } = get();
+  castRod: (targetX?: number, targetZ?: number) => {
+    const { fishingState, unlockedFish, currentBaitId, activeBuffs, totalTimePlayedSec, boatPos } = get();
     if (fishingState !== 'idle') return;
 
     const bait = BAIT_ITEMS.find((b) => b.id === currentBaitId) || BAIT_ITEMS[0];
     
-    // Calculate bite duration based on bait & buffs
-    let biteSpeedMult = bait.biteSpeedMultiplier;
+    // Calculate dynamic time bonus (capped at maxLuck)
+    const timeLuck = getOceanLuck(totalTimePlayedSec);
+
+    // Dynamic Bite Speed Calculation
+    let biteSpeedMult = bait.biteSpeedMultiplier + timeLuck.biteSpeedBonus;
     const speedBuff = activeBuffs.find((b) => b.type === 'reelSpeed');
     if (speedBuff) biteSpeedMult += speedBuff.value;
 
     const baseDuration = 3.5 / biteSpeedMult;
-    const biteDuration = Math.max(1.0, baseDuration + (Math.random() * 1.5 - 0.75));
+    const biteDuration = Math.max(0.8, baseDuration + (Math.random() * 1.2 - 0.6));
 
-    // Determine target fish from unlocked pool with rarity weights
-    let rareChanceBonus = bait.rareChanceBonus;
+    // Dynamic Rare Chance Calculation
+    let rareChanceBonus = bait.rareChanceBonus + timeLuck.rareChanceBonus;
     const rareBuff = activeBuffs.find((b) => b.type === 'rareChance');
     if (rareBuff) rareChanceBonus += rareBuff.value;
 
@@ -142,7 +162,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     get().addNotice('🎣 拋竿入海...', '#80d4ff');
 
-    // Switch to waiting after 1s casting animation
+    // Switch to waiting after 800ms casting animation
     setTimeout(() => {
       if (get().fishingState === 'casting') {
         set({ fishingState: 'waiting' });
@@ -155,8 +175,12 @@ export const useGameStore = create<GameState>((set, get) => ({
     get().addNotice('收回釣竿', '#aaaaaa');
   },
 
+  setBoatPos: (x: number, z: number) => {
+    set({ boatPos: { x, z } });
+  },
+
   reelIn: () => {
-    const { fishingState, currentRodId, activeBuffs, targetFishId } = get();
+    const { fishingState, currentRodId, activeBuffs, targetFishId, totalMoneyEarned } = get();
     
     if (fishingState === 'biting') {
       // Start reeling
@@ -167,7 +191,10 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     if (fishingState === 'reeling') {
       const rod = ROD_UPGRADES.find((r) => r.id === currentRodId) || ROD_UPGRADES[0];
-      let power = 20 * rod.reelSpeedMultiplier;
+      const moneyScaling = getFisheryLevelInfo(totalMoneyEarned);
+
+      // Reeling power calculation (Base rod * Rod Mult + Money Level Bonus)
+      let power = 20 * rod.reelSpeedMultiplier * (1 + moneyScaling.reelPowerBonus);
       
       const speedBuff = activeBuffs.find((b) => b.type === 'reelSpeed');
       if (speedBuff) power *= (1 + speedBuff.value);
@@ -201,18 +228,21 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   sellItem: (itemId: string, count = 1) => {
-    const { inventory, gold, activeBuffs } = get();
+    const { inventory, gold, totalMoneyEarned, activeBuffs } = get();
     const currentCount = inventory[itemId] || 0;
     if (currentCount <= 0) return;
 
     const sellAmount = Math.min(currentCount, count);
     
-    // Check price from fish or recipe
+    // Base item price
     const fish = FISH_SPECIES.find((f) => f.id === itemId);
     const recipe = COOKING_RECIPES.find((r) => r.id === itemId);
     const basePrice = fish ? fish.basePrice : recipe ? recipe.sellPrice : 10;
 
-    let goldMult = 1.0;
+    // Money-based dynamic sell bonus (capped at maxLevel)
+    const moneyScaling = getFisheryLevelInfo(totalMoneyEarned);
+    let goldMult = 1.0 + moneyScaling.sellPriceBonus;
+
     const goldBuff = activeBuffs.find((b) => b.type === 'goldMultiplier');
     if (goldBuff) goldMult += goldBuff.value;
 
@@ -220,6 +250,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     set({
       gold: gold + earnedGold,
+      totalMoneyEarned: totalMoneyEarned + earnedGold,
       inventory: {
         ...inventory,
         [itemId]: currentCount - sellAmount
@@ -231,8 +262,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   sellAll: () => {
-    const { inventory } = get();
-    let totalEarned = 0;
+    const { inventory, totalMoneyEarned, activeBuffs } = get();
+    let rawTotal = 0;
     
     Object.keys(inventory).forEach((itemId) => {
       const count = inventory[itemId];
@@ -240,14 +271,23 @@ export const useGameStore = create<GameState>((set, get) => ({
         const fish = FISH_SPECIES.find((f) => f.id === itemId);
         const recipe = COOKING_RECIPES.find((r) => r.id === itemId);
         const price = fish ? fish.basePrice : recipe ? recipe.sellPrice : 10;
-        totalEarned += price * count;
+        rawTotal += price * count;
       }
     });
 
-    if (totalEarned <= 0) return;
+    if (rawTotal <= 0) return;
+
+    const moneyScaling = getFisheryLevelInfo(totalMoneyEarned);
+    let goldMult = 1.0 + moneyScaling.sellPriceBonus;
+
+    const goldBuff = activeBuffs.find((b) => b.type === 'goldMultiplier');
+    if (goldBuff) goldMult += goldBuff.value;
+
+    const totalEarned = Math.floor(rawTotal * goldMult);
 
     set({
       gold: get().gold + totalEarned,
+      totalMoneyEarned: totalMoneyEarned + totalEarned,
       inventory: {}
     });
 
@@ -255,7 +295,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   cookRecipe: (recipeId: string) => {
-    const { inventory, gold } = get();
+    const { inventory } = get();
     const recipe = COOKING_RECIPES.find((r) => r.id === recipeId);
     if (!recipe) return false;
 
@@ -360,20 +400,39 @@ export const useGameStore = create<GameState>((set, get) => ({
   setActiveModal: (modal) => set({ activeModal: modal }),
 
   tickGameLoop: (deltaSec: number) => {
-    const { fishingState, biteTimer, autoFisherLevel, unlockedFish, activeBuffs, floatingNotices } = get();
+    const {
+      fishingState,
+      biteTimer,
+      autoFisherLevel,
+      unlockedFish,
+      activeBuffs,
+      floatingNotices,
+      totalTimePlayedSec
+    } = get();
 
-    // 1. Clean expired notices
+    // 1. Accumulate total played time
+    const nextTimePlayed = totalTimePlayedSec + deltaSec;
+
+    // 2. Clean expired notices
     const now = Date.now();
+    let nextNotices = floatingNotices;
     if (floatingNotices.length > 0) {
-      set({ floatingNotices: floatingNotices.filter((n) => now - n.createdAt < 3000) });
+      nextNotices = floatingNotices.filter((n) => now - n.createdAt < 3000);
     }
 
-    // 2. Clean expired buffs
+    // 3. Clean expired buffs
+    let nextBuffs = activeBuffs;
     if (activeBuffs.length > 0) {
-      set({ activeBuffs: activeBuffs.filter((b) => b.expiresAt > now) });
+      nextBuffs = activeBuffs.filter((b) => b.expiresAt > now);
     }
 
-    // 3. Waiting -> Biting countdown
+    set({
+      totalTimePlayedSec: nextTimePlayed,
+      floatingNotices: nextNotices,
+      activeBuffs: nextBuffs
+    });
+
+    // 4. Waiting -> Biting countdown
     if (fishingState === 'waiting') {
       const nextTimer = biteTimer - deltaSec;
       if (nextTimer <= 0) {
@@ -384,7 +443,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     }
 
-    // 4. Auto Fisher helper loop
+    // 5. Auto Fisher helper loop
     if (autoFisherLevel > 0 && Math.random() < 0.05 * autoFisherLevel * deltaSec) {
       const randomFishId = unlockedFish[Math.floor(Math.random() * unlockedFish.length)] || 'sardine';
       const fish = FISH_SPECIES.find((f) => f.id === randomFishId);
@@ -398,10 +457,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     }
 
-    // 5. Non-blocking Save to localStorage
+    // 6. Non-blocking Save to localStorage
     try {
       const stateToSave = {
         gold: get().gold,
+        totalMoneyEarned: get().totalMoneyEarned,
+        totalTimePlayedSec: get().totalTimePlayedSec,
         inventory: get().inventory,
         unlockedFish: get().unlockedFish,
         unlockedBaits: get().unlockedBaits,
@@ -419,6 +480,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     localStorage.removeItem(SAVE_KEY);
     set({
       gold: 150,
+      totalMoneyEarned: 0,
+      totalTimePlayedSec: 0,
       inventory: { sardine: 3, clownfish: 2 },
       unlockedFish: ['sardine', 'clownfish'],
       unlockedBaits: ['bait_worm'],

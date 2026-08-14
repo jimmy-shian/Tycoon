@@ -47,6 +47,55 @@ export interface CookingRecipe {
   description: string;
 }
 
+// -------------------------------------------------------------
+// DYNAMIC SCALING CONFIG (TIME & MONEY SCALING WITH CAPS)
+// -------------------------------------------------------------
+export const DYNAMIC_SCALING = {
+  // 1. Time-based scaling: Ocean Luck / Time Played
+  timeSecPerLuckPoint: 30, // +1 Luck point per 30s played
+  maxOceanLuck: 100, // UPPER CAP: 100 Luck
+  maxTimeBiteSpeedBonus: 0.30, // UPPER CAP: +30% Bite speed from time
+  maxTimeRareChanceBonus: 0.20, // UPPER CAP: +20% Rare chance from time
+
+  // 2. Money-based scaling: Fishery Level / Total Gold Earned
+  goldPerFisheryLevel: 1000, // +1 Level per $1000 earned
+  maxFisheryLevel: 50, // UPPER CAP: Level 50
+  maxMoneySellPriceBonus: 1.00, // UPPER CAP: +100% Sell price multiplier (+2.0x) from money
+  maxMoneyReelPowerBonus: 0.50, // UPPER CAP: +50% Reeling power from money
+};
+
+/**
+ * Calculates current Ocean Luck score based on total time played (capped at maxOceanLuck).
+ */
+export function getOceanLuck(totalTimePlayedSec: number): { luck: number; maxLuck: number; biteSpeedBonus: number; rareChanceBonus: number } {
+  const rawLuck = Math.floor(totalTimePlayedSec / DYNAMIC_SCALING.timeSecPerLuckPoint);
+  const luck = Math.min(DYNAMIC_SCALING.maxOceanLuck, rawLuck);
+  const ratio = luck / DYNAMIC_SCALING.maxOceanLuck;
+  
+  return {
+    luck,
+    maxLuck: DYNAMIC_SCALING.maxOceanLuck,
+    biteSpeedBonus: ratio * DYNAMIC_SCALING.maxTimeBiteSpeedBonus,
+    rareChanceBonus: ratio * DYNAMIC_SCALING.maxTimeRareChanceBonus,
+  };
+}
+
+/**
+ * Calculates current Fishery Level & Bonuses based on total gold earned (capped at maxFisheryLevel).
+ */
+export function getFisheryLevelInfo(totalMoneyEarned: number): { level: number; maxLevel: number; sellPriceBonus: number; reelPowerBonus: number } {
+  const rawLevel = 1 + Math.floor(totalMoneyEarned / DYNAMIC_SCALING.goldPerFisheryLevel);
+  const level = Math.min(DYNAMIC_SCALING.maxFisheryLevel, rawLevel);
+  const progressRatio = (level - 1) / (DYNAMIC_SCALING.maxFisheryLevel - 1);
+
+  return {
+    level,
+    maxLevel: DYNAMIC_SCALING.maxFisheryLevel,
+    sellPriceBonus: progressRatio * DYNAMIC_SCALING.maxMoneySellPriceBonus,
+    reelPowerBonus: progressRatio * DYNAMIC_SCALING.maxMoneyReelPowerBonus,
+  };
+}
+
 export const FISH_SPECIES: FishSpecies[] = [
   {
     id: 'sardine',
