@@ -1,38 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useGameStore } from '../state/gameStore';
+import { sceneRegistry } from '../state/sceneRegistry';
 
-/**
- * Keyboard shortcuts for 3D Ocean Fishery:
- * - Space / Enter: Cast rod or reel in line
- * - Escape: Close open modals or cancel waiting state
- * - 1/S: Shop modal
- * - 2/K: Kitchen modal
- * - 3/M: Market modal
- * - 4/E: Encyclopedia modal
- */
 export function useKeyboard() {
-  const {
-    fishingState,
-    activeModal,
-    castRod,
-    reelIn,
-    cancelFishing,
-    setActiveModal
-  } = useGameStore.getState();
+  const keys = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore when typing in input fields
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
-        return;
-      }
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) return;
+
+      keys.current[e.code] = true;
+      keys.current[e.key.toLowerCase()] = true;
 
       const store = useGameStore.getState();
 
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
+        if (store.activeModal) return;
         if (store.fishingState === 'idle') {
-          store.castRod();
+          const scene = sceneRegistry.current;
+          if (scene) {
+            const cursor = scene.getRodCursorPos();
+            store.castRod(cursor.x, cursor.z);
+          } else {
+            store.castRod();
+          }
         } else if (store.fishingState === 'biting' || store.fishingState === 'reeling') {
           store.reelIn();
         }
@@ -42,18 +34,74 @@ export function useKeyboard() {
         } else if (store.fishingState === 'waiting') {
           store.cancelFishing();
         }
-      } else if (e.key === '1' || e.key === 's' || e.key === 'S') {
+      } else if (e.code === 'Digit1' || e.code === 'F1') {
+        e.preventDefault();
         store.setActiveModal(store.activeModal === 'shop' ? null : 'shop');
-      } else if (e.key === '2' || e.key === 'k' || e.key === 'K') {
+      } else if (e.code === 'Digit2' || e.code === 'F2') {
+        e.preventDefault();
         store.setActiveModal(store.activeModal === 'kitchen' ? null : 'kitchen');
-      } else if (e.key === '3' || e.key === 'm' || e.key === 'M') {
+      } else if (e.code === 'Digit3' || e.code === 'F3') {
+        e.preventDefault();
         store.setActiveModal(store.activeModal === 'market' ? null : 'market');
-      } else if (e.key === '4' || e.key === 'e' || e.key === 'E') {
+      } else if (e.code === 'Digit4' || e.code === 'F4') {
+        e.preventDefault();
         store.setActiveModal(store.activeModal === 'encyclopedia' ? null : 'encyclopedia');
       }
     };
 
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keys.current[e.code] = false;
+      keys.current[e.key.toLowerCase()] = false;
+    };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const scene = sceneRegistry.current;
+      if (!scene) return;
+
+      const store = useGameStore.getState();
+      if (store.activeModal) {
+        scene.setBoatMoveInput(0, 0);
+        return;
+      }
+
+      const k = keys.current;
+      const isKey = (code: string) => k[code] === true;
+
+      let boatX = 0, boatZ = 0;
+      if (isKey('KeyW') || isKey('ArrowUp')) boatZ -= 1;
+      if (isKey('KeyS') || isKey('ArrowDown')) boatZ += 1;
+      if (isKey('KeyA') || isKey('ArrowLeft')) boatX += 1;
+      if (isKey('KeyD') || isKey('ArrowRight')) boatX -= 1;
+
+      if (boatX !== 0 && boatZ !== 0) {
+        const norm = Math.sqrt(boatX * boatX + boatZ * boatZ);
+        boatX /= norm;
+        boatZ /= norm;
+      }
+
+      scene.setBoatMoveInput(boatX, boatZ);
+
+      if (isKey('ShiftLeft') || isKey('ShiftRight')) {
+        let curX = 0, curZ = 0;
+        if (isKey('ArrowUp')) curZ -= 1;
+        if (isKey('ArrowDown')) curZ += 1;
+        if (isKey('ArrowLeft')) curX += 1;
+        if (isKey('ArrowRight')) curX -= 1;
+        if (curX !== 0 || curZ !== 0) {
+          scene.moveRodCursor(curX * 0.25, curZ * 0.25);
+        }
+      }
+    }, 16);
+
+    return () => clearInterval(interval);
   }, []);
 }
