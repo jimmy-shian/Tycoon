@@ -1,0 +1,143 @@
+@keyframes dash {
+  from { stroke-dashoffset: 40; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tooltipIn {
+  from { opacity: 0; scale: 0.94; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.02); opacity: 0.9; }
+}
+
+.animate-tooltip-in { animation: tooltipIn 0.12s ease-out; }
+.animate-spin-slow { animation: spin 15s linear infinite; }
+.animate-pulse-soft { animation: pulse-soft 2s ease-in-out infinite; }
+
+path.scenic-path {
+  stroke-dasharray: 8, 6;
+  animation: dash 2s linear infinite;
+}
+
+@keyframes walk-bounce {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-4px) scaleY(0.92); }
+}
+
+@keyframes limb-swing-left {
+  0%, 100% { transform: rotate(-15deg); }
+  50% { transform: rotate(15deg); }
+}
+
+@keyframes limb-swing-right {
+  0%, 100% { transform: rotate(15deg); }
+  50% { transform: rotate(-15deg); }
+}
+
+@keyframes axe-chop {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(-35deg); }
+  70% { transform: rotate(30deg); }
+}
+
+@keyframes bow-shoot {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  40% { transform: translate(-3px, -2px) rotate(-15deg); }
+  80% { transform: translate(4px, 1px) rotate(10deg); }
+}
+
+@keyframes float-text {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  25% { transform: translateY(-25px) scale(1.15); opacity: 1; }
+  80% { transform: translateY(-55px) scale(1); opacity: 1; }
+  100% { transform: translateY(-75px) scale(0.85); opacity: 0; }
+}
+
+@keyframes sawdust-spray {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--x, 30px), var(--y, -25px)) scale(0.1); opacity: 0; }
+}
+
+@keyframes sickle-sweep {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(-45deg); }
+  75% { transform: rotate(45deg); }
+}
+
+@keyframes apple-reach {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px) scale(1.1); }
+}
+
+@keyframes tree-shake {
+  0%, 100% { transform: rotate(0deg) scaleX(1); }
+  25% { transform: rotate(-2.5deg) scaleX(1.02); }
+  50% { transform: rotate(2.5deg) scaleX(0.98); }
+  75% { transform: rotate(-1.5deg) scaleX(1.01); }
+}
+
+@keyframes tree-fall {
+  0% { transform: rotate(0deg); opacity: 1; filter: brightness(1); }
+  60% { transform: rotate(70deg); opacity: 0.9; }
+  100% { transform: rotate(90deg) translateY(25px); opacity: 0; filter: brightness(0.4); }
+}
+
+@keyframes tree-fall-dynamic {
+  0% { transform: rotate(0deg); opacity: 1; filter: brightness(1); }
+  60% { transform: rotate(calc(var(--fall-angle, 90deg) * 0.75)); opacity: 0.9; }
+  100% { transform: rotate(var(--fall-angle, 90deg)) translateY(20px); opacity: 0; filter: brightness(0.4); }
+}
+
+.animate-tree-fall-dynamic { animation: tree-fall-dynamic 1.2s forwards; }
+
+@keyframes spin-fast {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes slide-crate-plank {
+  0% { transform: translateX(-35px) scale(0.9); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translateX(0px) scale(1.05); }
+  85% { opacity: 1; }
+  100% { transform: translateX(35px) scale(0.9); opacity: 0; }
+}
+
+@keyframes fly-item-fast {
+  0% { transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.animate-fly-fast { animation: fly-item-fast 0.4s ease-out forwards; }
+
+.animate-float-text { animation: float-text 1.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+.animate-sawdust { animation: sawdust-spray 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+
+@keyframes slide-sawmill-log {
+  0% { transform: translateX(-40px); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(40px); opacity: 0; }
+}
+
+@keyframes stack-item-appear {
+  0% { transform: translate(-50%, -50%) scale(0.5) rotate(0deg); opacity: 0; }
+  50% { transform: translate(-50%, -50%) scale(1.2) rotate(5deg); opacity: 0.8; }
+  100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+}
+
+.animate-stack-appear { animation: stack-item-appear 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.2) forwards; }
+.animate-fade-in { animation: fadeIn 0.3s ease-out; }

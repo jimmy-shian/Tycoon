@@ -1,0 +1,160 @@
+/* HUD 統一設計系統：文字優先、統一色系、統一圓角與陰影 */
+
+:root {
+  --hud-bg: rgba(15, 23, 42, 0.78);
+  --hud-bg-hover: rgba(30, 41, 59, 0.92);
+  --hud-bg-active: rgba(14, 116, 144, 0.85);
+  --hud-border: rgba(148, 163, 184, 0.18);
+  --hud-border-hover: rgba(14, 116, 144, 0.55);
+  --hud-text: #f1f5f9;
+  --hud-text-secondary: rgba(241, 245, 249, 0.65);
+  --hud-text-muted: rgba(241, 245, 249, 0.45);
+  --hud-accent: #38bdf8;
+  --hud-amber: #fbbf24;
+  --hud-emerald: #34d399;
+  --hud-danger: #f87171;
+
+  --hud-radius-sm: 0.5rem;
+  --hud-radius-md: 0.75rem;
+  --hud-radius-lg: 1rem;
+
+  --hud-padding-x: 0.875rem;
+  --hud-padding-y: 0.5rem;
+  --hud-gap: 0.5rem;
+
+  --hud-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --hud-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.55);
+
+  --hud-font-size-xs: 0.75rem;
+  --hud-font-size-sm: 0.8125rem;
+  --hud-font-size-base: 0.875rem;
+  --hud-font-size-lg: 1rem;
+  --hud-font-size-xl: 1.125rem;
+}
+
+.hud-panel {
+  background: var(--hud-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-md);
+  box-shadow: var(--hud-shadow);
+  color: var(--hud-text);
+  font-family: var(--font-sans);
+  pointer-events: auto;
+}
+
+/* ─── Buttons ─── */
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: var(--hud-padding-y) var(--hud-padding-x);
+  min-height: 2.25rem;
+  min-width: 5.5rem;
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-md);
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-size: var(--hud-font-size-base);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transition: background 150ms ease, border-color 150ms ease, transform 100ms ease, color 150ms ease;
+  box-shadow: var(--hud-shadow);
+}
+
+.hud-btn:hover {
+  background: var(--hud-bg-hover);
+  border-color: var(--hud-border-hover);
+}
+
+.hud-btn:active {
+  transform: scale(0.97);
+}
+
+.hud-btn-active {
+  background: var(--hud-bg-active);
+  border-color: var(--hud-border-hover);
+  color: var(--hud-text);
+}
+
+/* ─── Compact icon+label button (modal tabs) ─── */
+.hud-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-sm);
+  background: var(--hud-bg);
+  color: var(--hud-text);
+  font-size: var(--hud-font-size-sm);
+  font-weight: 600;
+  transition: background 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+}
+
+.hud-tab:hover {
+  background: var(--hud-bg-hover);
+  border-color: var(--hud-border-hover);
+}
+
+.hud-tab[data-active="true"] {
+  background: var(--hud-bg-active);
+  border-color: var(--hud-border-hover);
+}
+
+/* ─── Typography ─── */
+.hud-text-xs { font-size: var(--hud-font-size-xs); }
+.hud-text-sm { font-size: var(--hud-font-size-sm); }
+.hud-text-base { font-size: var(--hud-font-size-base); }
+.hud-text-lg { font-size: var(--hud-font-size-lg); }
+.hud-text-xl { font-size: var(--hud-font-size-xl); }
+
+.hud-label {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--hud-text);
+  letter-spacing: 0.02em;
+}
+
+.hud-label-clear {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  color: var(--hud-text);
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.hud-text-secondary { color: var(--hud-text-secondary); }
+.hud-text-muted { color: var(--hud-text-muted); }
+
+/* ─── Icon sizing ─── */
+.hud-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+/* ─── Hotkey badge ─── */
+.hud-hotkey {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--hud-border);
+  color: var(--hud-text-secondary);
+  font-size: var(--hud-font-size-xs);
+  font-weight: 600;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}

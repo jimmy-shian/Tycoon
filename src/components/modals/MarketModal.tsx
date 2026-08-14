@@ -1,6 +1,7 @@
 import React from 'react';
-import { useGameStore } from '../state/gameStore';
-import { FISH_SPECIES, COOKING_RECIPES } from '../config/fishingConfig';
+import { Coins, X, Package, Waves } from 'lucide-react';
+import { useGameStore } from '../../state/gameStore';
+import { FISH_SPECIES, COOKING_RECIPES } from '../../config/fishingConfig';
 
 export const MarketModal: React.FC = () => {
   const { inventory, gold, sellItem, sellAll, setActiveModal } = useGameStore();
@@ -15,7 +16,7 @@ export const MarketModal: React.FC = () => {
       return {
         id,
         name: fish ? fish.name : recipe ? recipe.name : id,
-        icon: fish ? fish.icon : recipe ? recipe.icon : '📦',
+        icon: fish ? fish.icon : recipe ? recipe.icon : null,
         count,
         unitPrice: fish ? fish.basePrice : recipe ? recipe.sellPrice : 10,
         type: fish ? '鮮魚' : '料理'
@@ -30,19 +31,22 @@ export const MarketModal: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-slate-950/60">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">💰</span>
+            <Coins size={28} className="text-emerald-400" aria-hidden="true" />
             <div>
               <h2 className="text-xl font-black text-emerald-400">海鮮魚市場 (Seafood Market)</h2>
               <p className="text-xs text-slate-400">販售捕獲的生鮮漁獲與精緻海鮮料理，獲取豐厚金幣！</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-amber-400 font-extrabold text-lg">💰 ${gold.toLocaleString()}</span>
+            <span className="text-amber-300 font-bold text-sm flex items-center gap-1.5">
+              <Coins size={14} aria-hidden="true" />{gold.toLocaleString()} 金幣
+            </span>
             <button
               onClick={() => setActiveModal(null)}
-              className="text-slate-400 hover:text-white text-2xl font-bold p-1"
+              aria-label="關閉"
+              className="text-slate-400 hover:text-white p-1"
             >
-              ✕
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -67,7 +71,7 @@ export const MarketModal: React.FC = () => {
         <div className="p-6 overflow-y-auto space-y-3 flex-1">
           {inventoryItems.length === 0 ? (
             <div className="p-12 text-center text-slate-500 space-y-3">
-              <span className="text-5xl block">🌊</span>
+              <Waves size={56} className="mx-auto text-slate-600" aria-hidden="true" />
               <p className="text-base font-bold">背包空空如也...</p>
               <p className="text-xs">快拋竿入海釣幾條魚或去廚房烹飪吧！</p>
             </div>
@@ -78,7 +82,9 @@ export const MarketModal: React.FC = () => {
                 className="bg-slate-950/50 border border-slate-800 hover:border-emerald-500/30 p-4 rounded-2xl flex items-center justify-between transition-all"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl">{item.icon}</span>
+                  <span className="text-3xl" aria-hidden="true">
+                    {item.icon ?? <Package size={28} className="text-slate-500" />}
+                  </span>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-bold text-white text-base">{item.name}</h3>

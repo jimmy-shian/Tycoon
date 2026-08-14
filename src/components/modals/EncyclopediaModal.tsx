@@ -1,6 +1,7 @@
 import React from 'react';
-import { useGameStore } from '../state/gameStore';
-import { FISH_SPECIES } from '../config/fishingConfig';
+import { BookOpen, X, Coins, Scale, Lock } from 'lucide-react';
+import { useGameStore } from '../../state/gameStore';
+import { FISH_SPECIES } from '../../config/fishingConfig';
 
 export const EncyclopediaModal: React.FC = () => {
   const { gold, unlockedFish, unlockFishSpecies, setActiveModal } = useGameStore();
@@ -11,19 +12,22 @@ export const EncyclopediaModal: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-slate-950/60">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">📖</span>
+            <BookOpen size={28} className="text-purple-400" aria-hidden="true" />
             <div>
               <h2 className="text-xl font-black text-purple-400">海洋生物大圖鑑 (Sea Encyclopedia)</h2>
               <p className="text-xs text-slate-400">探索與解鎖全新深海物種，解鎖後即可在海洋中釣獲！</p>
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-amber-400 font-extrabold text-lg">💰 ${gold.toLocaleString()}</span>
+            <span className="text-amber-300 font-bold text-sm flex items-center gap-1.5">
+              <Coins size={14} aria-hidden="true" />{gold.toLocaleString()} 金幣
+            </span>
             <button
               onClick={() => setActiveModal(null)}
-              className="text-slate-400 hover:text-white text-2xl font-bold p-1"
+              aria-label="關閉"
+              className="text-slate-400 hover:text-white p-1"
             >
-              ✕
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -46,8 +50,8 @@ export const EncyclopediaModal: React.FC = () => {
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-4xl filter drop-shadow-md">
-                        {isUnlocked ? fish.icon : '❓'}
+                      <span className="text-4xl filter drop-shadow-md" aria-hidden="true">
+                        {isUnlocked ? fish.icon : <Lock size={36} className="text-slate-600" />}
                       </span>
                       <span
                         className="text-[10px] uppercase font-black px-2 py-0.5 rounded-full border"
@@ -65,8 +69,8 @@ export const EncyclopediaModal: React.FC = () => {
                       <>
                         <p className="text-xs text-slate-400 my-2">{fish.description}</p>
                         <div className="text-xs font-semibold space-y-1 mb-3 text-purple-300">
-                          <div>💰 基礎價值: ${fish.basePrice}</div>
-                          <div>⚖️ 體重範圍: {fish.minWeight}kg ~ {fish.maxWeight}kg</div>
+                          <div className="flex items-center gap-1.5"><Coins size={12} aria-hidden="true" />基礎價值 ${fish.basePrice}</div>
+                          <div className="flex items-center gap-1.5"><Scale size={12} aria-hidden="true" />體重 {fish.minWeight}kg ~ {fish.maxWeight}kg</div>
                         </div>
                       </>
                     ) : (
