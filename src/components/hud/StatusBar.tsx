@@ -1,6 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../../state/gameStore';
-import { ROD_UPGRADES, BAIT_ITEMS, getOceanLuck, getFisheryLevelInfo } from '../../config/fishingConfig';
+import { getOceanLuck, getFisheryLevelInfo } from '../../config/fishingConfig';
 
 export const StatusBar: React.FC = () => {
   const { gold, totalMoneyEarned, totalTimePlayedSec, activeBuffs } = useGameStore();
@@ -10,14 +10,18 @@ export const StatusBar: React.FC = () => {
 
   return (
     <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-auto z-10 max-w-[60%]">
-      <div className="hud-panel flex items-center gap-3 px-3 py-2">
-        <span className="hud-text-base font-extrabold" style={{ color: 'var(--hud-amber)' }}>
-          {gold.toLocaleString()} 金
+      <div className="hud-panel flex items-center gap-2.5 px-3 py-2">
+        <span className="hud-text-base font-extrabold flex items-center gap-1.5" style={{ color: 'var(--hud-amber)' }}>
+          <span className="text-base">🪙</span>
+          {gold.toLocaleString()}
         </span>
-        <span className="hud-text-xs" style={{ color: 'var(--hud-text-secondary)' }}>
+        <div className="hud-divider" />
+        <span className="hud-text-xs font-bold" style={{ color: 'var(--hud-text-secondary)' }}>
           Lv.{fisheryLevelInfo.level}
         </span>
-        <span className="hud-text-xs" style={{ color: 'var(--hud-emerald)' }}>
+        <div className="hud-divider" />
+        <span className="hud-text-xs flex items-center gap-1" style={{ color: 'var(--hud-emerald)' }}>
+          <span>⚓</span>
           運氣 {oceanLuckInfo.luck}
         </span>
       </div>
@@ -29,10 +33,11 @@ export const StatusBar: React.FC = () => {
             return (
               <div
                 key={buff.id}
-                className="hud-panel px-2 py-1 hud-text-xs"
-                style={{ color: 'var(--hud-amber)' }}
+                className="hud-panel px-2 py-1 hud-text-xs flex items-center gap-1"
               >
-                {buff.name.slice(0, 6)} {timeLeft}s
+                <span className="inline-flex h-1.5 w-1.5 rounded-full" style={{ background: 'var(--hud-amber)' }} />
+                <span style={{ color: 'var(--hud-amber)' }}>{buff.name.slice(0, 6)}</span>
+                <span style={{ color: 'var(--hud-text-muted)' }}>{timeLeft}s</span>
               </div>
             );
           })}

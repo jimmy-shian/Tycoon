@@ -8,7 +8,7 @@ interface ButtonSpec {
   id: ModalId;
   label: string;
   hotkey: string;
-  Icon: React.ComponentType<{ size?: number }>;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
 }
 
 const buttons: ButtonSpec[] = [
@@ -33,9 +33,9 @@ export const ModalButtons: React.FC = () => {
             aria-pressed={active}
             title={`${label} (${hotkey})`}
           >
-            <Icon size={16} className="hud-icon" aria-hidden="true" />
+            <Icon size={16} className="hud-icon" />
             <span className="hud-label-clear">{label}</span>
-            <span className="hud-hotkey" aria-hidden="true">{hotkey}</span>
+            <span className="hud-hotkey">{hotkey}</span>
           </button>
         );
       })}

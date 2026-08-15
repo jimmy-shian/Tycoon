@@ -7,6 +7,7 @@ import { ReelProgress } from './ReelProgress';
 import { Notification } from './Notification';
 import { GearDisplay } from './GearDisplay';
 import { WaitingIndicator } from './WaitingIndicator';
+import { CastPowerMeter } from './CastPowerMeter';
 
 export const HUDLayout: React.FC = () => {
   return (
@@ -14,6 +15,7 @@ export const HUDLayout: React.FC = () => {
       <StatusBar />
       <ModalButtons />
       <ControlHint />
+      <CastPowerMeter />
       <ReelProgress />
       <Notification />
       <GearDisplay />

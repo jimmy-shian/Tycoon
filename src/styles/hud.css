@@ -1,47 +1,77 @@
-/* HUD 統一設計系統：文字優先、統一色系、統一圓角與陰影 */
+/* HUD 設計系統：��海復古木質風 + ��簡現代 */
 
 :root {
-  --hud-bg: rgba(15, 23, 42, 0.78);
-  --hud-bg-hover: rgba(30, 41, 59, 0.92);
-  --hud-bg-active: rgba(14, 116, 144, 0.85);
-  --hud-border: rgba(148, 163, 184, 0.18);
-  --hud-border-hover: rgba(14, 116, 144, 0.55);
-  --hud-text: #f1f5f9;
-  --hud-text-secondary: rgba(241, 245, 249, 0.65);
-  --hud-text-muted: rgba(241, 245, 249, 0.45);
-  --hud-accent: #38bdf8;
-  --hud-amber: #fbbf24;
-  --hud-emerald: #34d399;
+  /* ��心色系：�����木質、皮革、黃��、��皮�� */
+  --hud-bg: rgba(26, 24, 18, 0.92);
+  --hud-bg-hover: rgba(42, 34, 24, 0.96);
+  --hud-bg-active: rgba(139, 111, 71, 0.28);
+  --hud-bg-pressed: rgba(139, 111, 71, 0.45);
+  --hud-border: rgba(107, 90, 66, 0.35);
+  --hud-border-hover: rgba(192, 160, 112, 0.55);
+  --hud-border-bright: rgba(192, 160, 112, 0.3);
+  --hud-text: #f0e6c8;
+  --hud-text-secondary: rgba(240, 230, 200, 0.65);
+  --hud-text-muted: rgba(240, 230, 200, 0.4);
+  --hud-amber: #d4a843;
+  --hud-amber-dim: rgba(212, 168, 67, 0.35);
+  --hud-emerald: #4ade80;
+  --hud-emerald-dim: rgba(74, 222, 128, 0.3);
   --hud-danger: #f87171;
+  --hud-copper: #b87333;
+  --hud-leather: #3d2f1f;
 
   --hud-radius-sm: 0.5rem;
   --hud-radius-md: 0.75rem;
   --hud-radius-lg: 1rem;
+  --hud-radius-xl: 1.25rem;
 
   --hud-padding-x: 0.875rem;
   --hud-padding-y: 0.5rem;
   --hud-gap: 0.5rem;
 
-  --hud-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --hud-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.55);
+  --hud-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --hud-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.65);
+  --hud-shadow-glow: 0 0 24px rgba(212, 168, 67, 0.15);
 
-  --hud-font-size-xs: 0.75rem;
-  --hud-font-size-sm: 0.8125rem;
-  --hud-font-size-base: 0.875rem;
-  --hud-font-size-lg: 1rem;
-  --hud-font-size-xl: 1.125rem;
+  --hud-font-size-xs: 0.7rem;
+  --hud-font-size-sm: 0.775rem;
+  --hud-font-size-base: 0.85rem;
+  --hud-font-size-lg: 0.95rem;
+  --hud-font-size-xl: 1.05rem;
+
+  --hud-transition: 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
+/* ����面板：�����木質底、細����、��微內��影 */
 .hud-panel {
-  background: var(--hud-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background:
+    linear-gradient(135deg, rgba(42, 34, 24, 0.98) 0%, rgba(26, 24, 18, 0.95) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   border: 1px solid var(--hud-border);
   border-radius: var(--hud-radius-md);
-  box-shadow: var(--hud-shadow);
+  box-shadow:
+    var(--hud-shadow),
+    inset 0 1px 0 rgba(192, 160, 112, 0.06),
+    inset 0 -1px 0 rgba(20, 18, 14, 0.4);
   color: var(--hud-text);
   font-family: var(--font-sans);
   pointer-events: auto;
+  position: relative;
+}
+
+.hud-panel::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: calc(var(--hud-radius-md) - 1px);
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, rgba(192, 160, 112, 0.08) 0%, transparent 50%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 /* ─── Buttons ─── */
@@ -51,59 +81,86 @@
   justify-content: center;
   gap: 0.4rem;
   padding: var(--hud-padding-y) var(--hud-padding-x);
-  min-height: 2.25rem;
-  min-width: 5.5rem;
+  min-height: 2.375rem;
+  min-width: 5.75rem;
   border: 1px solid var(--hud-border);
   border-radius: var(--hud-radius-md);
-  background: var(--hud-bg);
+  background:
+    linear-gradient(180deg, rgba(42, 34, 24, 0.95) 0%, rgba(26, 24, 18, 0.92) 100%);
   color: var(--hud-text);
   font-size: var(--hud-font-size-base);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   text-transform: none;
-  transition: background 150ms ease, border-color 150ms ease, transform 100ms ease, color 150ms ease;
-  box-shadow: var(--hud-shadow);
+  transition: background var(--hud-transition), border-color var(--hud-transition),
+    transform 120ms ease, color var(--hud-transition), box-shadow var(--hud-transition);
+  box-shadow:
+    var(--hud-shadow),
+    inset 0 1px 0 rgba(192, 160, 112, 0.08);
 }
 
 .hud-btn:hover {
-  background: var(--hud-bg-hover);
+  background:
+    linear-gradient(180deg, rgba(58, 47, 32, 0.98) 0%, rgba(42, 34, 24, 0.95) 100%);
   border-color: var(--hud-border-hover);
+  box-shadow:
+    var(--hud-shadow-lg),
+    inset 0 1px 0 rgba(192, 160, 112, 0.12);
 }
 
 .hud-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.975);
+  background:
+    linear-gradient(180deg, rgba(139, 111, 71, 0.35) 0%, rgba(42, 34, 24, 0.9) 100%);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(192, 160, 112, 0.08);
 }
 
 .hud-btn-active {
-  background: var(--hud-bg-active);
+  background:
+    linear-gradient(180deg, rgba(139, 111, 71, 0.3) 0%, rgba(58, 47, 32, 0.25) 100%);
   border-color: var(--hud-border-hover);
-  color: var(--hud-text);
+  color: var(--hud-amber);
+  box-shadow:
+    var(--hud-shadow),
+    inset 0 1px 0 rgba(192, 160, 112, 0.15),
+    0 0 0 1px rgba(212, 168, 67, 0.15);
 }
 
-/* ─── Compact icon+label button (modal tabs) ─── */
+/* ─── Compact tab button ─── */
 .hud-tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.75rem;
+  gap: 0.35rem;
+  padding: 0.375rem 0.7rem;
   border: 1px solid var(--hud-border);
   border-radius: var(--hud-radius-sm);
-  background: var(--hud-bg);
-  color: var(--hud-text);
+  background:
+    linear-gradient(180deg, rgba(42, 34, 24, 0.9) 0%, rgba(26, 24, 18, 0.85) 100%);
+  color: var(--hud-text-secondary);
   font-size: var(--hud-font-size-sm);
   font-weight: 600;
-  transition: background 150ms ease, border-color 150ms ease;
+  letter-spacing: 0.01em;
+  transition: background var(--hud-transition), border-color var(--hud-transition),
+    color var(--hud-transition);
   cursor: pointer;
 }
 
 .hud-tab:hover {
-  background: var(--hud-bg-hover);
+  background:
+    linear-gradient(180deg, rgba(58, 47, 32, 0.95) 0%, rgba(42, 34, 24, 0.9) 100%);
   border-color: var(--hud-border-hover);
+  color: var(--hud-text);
 }
 
 .hud-tab[data-active="true"] {
-  background: var(--hud-bg-active);
+  background:
+    linear-gradient(180deg, rgba(139, 111, 71, 0.28) 0%, rgba(58, 47, 32, 0.22) 100%);
   border-color: var(--hud-border-hover);
+  color: var(--hud-amber);
+  box-shadow:
+    inset 0 1px 0 rgba(192, 160, 112, 0.12);
 }
 
 /* ─── Typography ─── */
@@ -114,18 +171,18 @@
 .hud-text-xl { font-size: var(--hud-font-size-xl); }
 
 .hud-label {
-  font-family: var(--font-sans);
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-weight: 600;
   color: var(--hud-text);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .hud-label-clear {
   font-family: var(--font-sans);
   font-weight: 700;
   color: var(--hud-text);
-  letter-spacing: 0.03em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 .hud-text-secondary { color: var(--hud-text-secondary); }
@@ -136,10 +193,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.1em;
-  height: 1.1em;
+  width: 1.05em;
+  height: 1.05em;
   flex-shrink: 0;
-  opacity: 0.9;
+  opacity: 0.92;
 }
 
 /* ─── Hotkey badge ─── */
@@ -151,10 +208,291 @@
   height: 1.25rem;
   padding: 0 0.35rem;
   border-radius: 0.25rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(20, 18, 14, 0.6);
   border: 1px solid var(--hud-border);
-  color: var(--hud-text-secondary);
+  color: var(--hud-text-muted);
   font-size: var(--hud-font-size-xs);
   font-weight: 600;
   font-family: var(--font-mono, ui-monospace, monospace);
+  box-shadow: inset 0 1px 0 rgba(192, 160, 112, 0.05);
+}
+
+/* ─── Progress Bar ─── */
+.hud-progress-track {
+  border-radius: 9999px;
+  background: rgba(20, 18, 14, 0.8);
+  border: 1px solid var(--hud-border);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background:
+    linear-gradient(90deg, var(--hud-amber) 0%, var(--hud-copper) 50%, var(--hud-amber) 100%);
+  box-shadow:
+    0 0 8px var(--hud-amber),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+  transition: width 100ms linear;
+}
+
+/* ─── Accent divider ─── */
+.hud-divider {
+  width: 1px;
+  height: 1.25rem;
+  background: linear-gradient(180deg, transparent, var(--hud-border-bright), transparent);
+}
+
+/* ─── Floating Notice ─── */
+.hud-notice {
+  background:
+    linear-gradient(135deg, rgba(42, 34, 24, 0.98) 0%, rgba(26, 24, 18, 0.95) 100%);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-md);
+  box-shadow: var(--hud-shadow-lg);
+  padding: var(--hud-padding-y) var(--hud-padding-x);
+  color: var(--hud-text);
+  font-size: var(--hud-font-size-sm);
+  font-weight: 600;
+  animation: hudNoticeIn 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@keyframes hudNoticeIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─── Tooltip / Hover card ─── */
+.hud-tooltip {
+  background:
+    linear-gradient(135deg, rgba(26, 24, 18, 0.98) 0%, rgba(42, 34, 24, 0.95) 100%);
+  border: 1px solid var(--hud-border-hover);
+  border-radius: var(--hud-radius-md);
+  box-shadow: var(--hud-shadow-lg);
+  padding: 0.5rem 0.75rem;
+  color: var(--hud-text);
+  font-size: var(--hud-font-size-sm);
+  max-width: 20rem;
+}
+
+/* ─── Card item (for modal lists) ─── */
+.hud-card {
+  background:
+    linear-gradient(180deg, rgba(42, 34, 24, 0.9) 0%, rgba(26, 24, 18, 0.85) 100%);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-lg);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(192, 160, 112, 0.05);
+  transition: border-color var(--hud-transition), box-shadow var(--hud-transition),
+    transform var(--hud-transition);
+}
+
+.hud-card:hover {
+  border-color: var(--hud-border-hover);
+  box-shadow:
+    0 4px 16px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(192, 160, 112, 0.1);
+}
+
+.hud-card-selected {
+  border-color: var(--hud-amber);
+  background:
+    linear-gradient(180deg, rgba(212, 168, 67, 0.18) 0%, rgba(139, 111, 71, 0.12) 100%);
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(192, 160, 112, 0.15),
+    0 0 0 1px rgba(212, 168, 67, 0.2);
+}
+
+/* ─── Badge ─── */
+.hud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  font-size: var(--hud-font-size-xs);
+  font-weight: 600;
+  border: 1px solid var(--hud-border);
+  background: rgba(20, 18, 14, 0.5);
+}
+
+.hud-badge-amber {
+  color: var(--hud-amber);
+  border-color: var(--hud-amber-dim);
+  background: var(--hud-amber-dim);
+}
+
+.hud-badge-emerald {
+  color: var(--hud-emerald);
+  border-color: var(--hud-emerald-dim);
+  background: var(--hud-emerald-dim);
+}
+
+/* ─── Input / Select ─── */
+.hud-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-sm);
+  background: rgba(20, 18, 14, 0.7);
+  color: var(--hud-text);
+  font-size: var(--hud-font-size-sm);
+  font-family: var(--font-sans);
+  transition: border-color var(--hud-transition), box-shadow var(--hud-transition);
+}
+
+.hud-input:focus {
+  outline: none;
+  border-color: var(--hud-amber);
+  box-shadow: 0 0 0 3px var(--hud-amber-dim);
+}
+
+.hud-input::placeholder {
+  color: var(--hud-text-muted);
+}
+
+/* ─── Modal Overlay ─── */
+.hud-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 8, 5, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  animation: fadeIn 0.25s ease-out;
+}
+
+.hud-modal-panel {
+  background:
+    linear-gradient(180deg, rgba(30, 26, 19, 0.98) 0%, rgba(20, 18, 13, 0.96) 100%);
+  border: 1px solid var(--hud-border);
+  border-radius: var(--hud-radius-xl);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(192, 160, 112, 0.08);
+  max-width: 90vw;
+  max-height: 88vh;
+  overflow: hidden;
+  animation: scaleIn 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ─── Fishing Tension Bar (enhanced) ─── */
+.hud-tension-track {
+  position: relative;
+  height: 1.125rem;
+  border-radius: 9999px;
+  background: rgba(20, 18, 14, 0.85);
+  border: 1px solid var(--hud-border);
+  overflow: visible;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.hud-tension-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background:
+    linear-gradient(90deg,
+      var(--hud-emerald) 0%,
+      var(--hud-amber) 45%,
+      var(--hud-copper) 75%,
+      var(--hud-danger) 100%);
+  box-shadow:
+    0 0 12px var(--hud-amber),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.3);
+  transition: width 80ms linear;
+}
+
+.hud-tension-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2px;
+  height: 1.5rem;
+  background: var(--hud-text);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.hud-tension-marker::before,
+.hud-tension-marker::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hud-text);
+  opacity: 0.5;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-tension-marker::before { top: -8px; }
+.hud-tension-marker::after { bottom: -8px; }
+
+/* ─── Cast Power Meter ─── */
+.hud-cast-track {
+  height: 0.625rem;
+  border-radius: 9999px;
+  background: rgba(20, 18, 14, 0.8);
+  border: 1px solid var(--hud-border);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.hud-cast-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--hud-copper) 0%, var(--hud-amber) 100%);
+  box-shadow: 0 0 8px var(--hud-amber);
+  transition: width 50ms linear;
+}
+
+/* ─── Floating Cast Arc Preview ─── */
+.hud-cast-preview {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 20;
+}
+
+.hud-cast-arc {
+  stroke: var(--hud-amber);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+  fill: none;
+  filter: drop-shadow(0 0 6px var(--hud-amber));
+  animation: castArcDash 1.2s linear infinite;
+}
+
+@keyframes castArcDash {
+  to { stroke-dashoffset: -14; }
+}
+
+/* ─── Reduced Motion ─── */
+@media (prefers-reduced-motion: reduce) {
+  .hud-btn, .hud-tab, .hud-card, .hud-panel,
+  .hud-progress-fill, .hud-tension-fill, .hud-cast-fill {
+    transition: none !important;
+  }
+  .hud-notice { animation: none !important; opacity: 1; transform: none; }
+  .hud-modal-overlay, .hud-modal-panel { animation: none !important; }
+  .hud-cast-arc { animation: none !important; }
 }

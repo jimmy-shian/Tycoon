@@ -68,6 +68,14 @@ export interface GameState {
 }
 
 const SAVE_KEY = 'ocean_fishery_save_v1';
+let lastSaveTimestamp = 0;
+
+const generateId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+};
 
 const getInitialState = () => {
   const defaultState = {
@@ -97,7 +105,7 @@ const getInitialState = () => {
       return { ...defaultState, ...parsed, fishingState: 'idle' };
     }
   } catch (e) {
-    console.error('Failed to load save:', e);
+    console.warn('Failed to load save from localStorage:', e);
   }
   return defaultState;
 };
@@ -107,7 +115,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   addNotice: (text: string, color = '#66ffff') => {
     const notice: FloatingNotice = {
-      id: Math.random().toString(),
+      id: generateId(),
       text,
       color,
       createdAt: Date.now()
@@ -318,7 +326,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
     // Apply Buff
     const newBuff: ActiveBuff = {
-      id: Math.random().toString(),
+      id: generateId(),
       name: recipe.name,
       type: recipe.buffType,
       value: recipe.buffValue,
@@ -397,7 +405,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     return true;
   },
 
-  setActiveModal: (modal) => set({ activeModal: modal }),
+  setActiveModal: (modal: GameState['activeModal']) => set({ activeModal: modal }),
 
   tickGameLoop: (deltaSec: number) => {
     const {
@@ -457,22 +465,26 @@ export const useGameStore = create<GameState>((set, get) => ({
       }
     }
 
-    // 6. Non-blocking Save to localStorage
-    try {
-      const stateToSave = {
-        gold: get().gold,
-        totalMoneyEarned: get().totalMoneyEarned,
-        totalTimePlayedSec: get().totalTimePlayedSec,
-        inventory: get().inventory,
-        unlockedFish: get().unlockedFish,
-        unlockedBaits: get().unlockedBaits,
-        currentBaitId: get().currentBaitId,
-        currentRodId: get().currentRodId,
-        autoFisherLevel: get().autoFisherLevel
-      };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(stateToSave));
-    } catch (e) {
-      // Ignore quota error
+    // 6. Throttled save to localStorage (every 5 seconds)
+    const currentSaveTime = Date.now();
+    if (currentSaveTime - lastSaveTimestamp > 5000) {
+      lastSaveTimestamp = currentSaveTime;
+      try {
+        const stateToSave = {
+          gold: get().gold,
+          totalMoneyEarned: get().totalMoneyEarned,
+          totalTimePlayedSec: get().totalTimePlayedSec,
+          inventory: get().inventory,
+          unlockedFish: get().unlockedFish,
+          unlockedBaits: get().unlockedBaits,
+          currentBaitId: get().currentBaitId,
+          currentRodId: get().currentRodId,
+          autoFisherLevel: get().autoFisherLevel
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(stateToSave));
+      } catch (e) {
+        console.warn('Failed to save to localStorage:', e);
+      }
     }
   },
 

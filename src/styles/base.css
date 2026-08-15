@@ -4,15 +4,21 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
 
-  --color-theme-bg: #1a231e;
-  --color-theme-green: #7bd88f;
-  --color-theme-gold: #e0b878;
-  --color-theme-brown: #c08a4a;
-  --color-theme-border: #32453a;
-  --color-theme-panel: #27342c;
-  --color-theme-dark: #0f1411;
-  --color-theme-header: #1f2a24;
+  /* 航海復古木質風 + 極簡現代混合色系 */
+  --color-theme-bg: #1a1812;
+  --color-theme-panel: #2a2218;
+  --color-theme-dark: #16130f;
+  --color-theme-wood: #8b6f47;
+  --color-theme-wood-light: #c0a070;
+  --color-theme-cream: #f0e6c8;
+  --color-theme-amber-deep: #b07a3a;
+  --color-theme-ink: #2a2a22;
+  --color-theme-border: #4a3f30;
+  --color-theme-border-light: #6b5a42;
+  --color-theme-ink-dark: #14120e;
+  --color-theme-gold: #d4a843;
 }
 
 html {
@@ -21,25 +27,31 @@ html {
 }
 
 body {
-  background-color: #1a231e;
-  background-image: radial-gradient(circle at center, #27342c 0%, #1a231e 100%);
+  background-color: #16130f;
+  background-image:
+    radial-gradient(circle at 30% 40%, #2a2218 0%, transparent 60%),
+    radial-gradient(circle at 70% 60%, #1a1812 0%, transparent 50%),
+    linear-gradient(180deg, #16130f 0%, #0f0d08 100%);
   margin: 0;
   font-family: var(--font-sans);
   overflow: hidden;
   height: 100%;
-  color: #e0e7e1;
+  color: #f0e6c8;
+  letter-spacing: 0.01em;
 }
 
 ::-webkit-scrollbar {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #101b14;
-}
-::-webkit-scrollbar-thumb {
-  background: #25402f;
+  background: #1a1812;
   border-radius: 4px;
 }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6b5a42, #8b6f47);
+  border-radius: 4px;
+  border: 1px solid #4a3f30;
+}
 ::-webkit-scrollbar-thumb:hover {
-  background: #365e45;
+  background: linear-gradient(180deg, #8b6f47, #a07a4a);
 }

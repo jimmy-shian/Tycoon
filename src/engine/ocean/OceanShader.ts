@@ -105,10 +105,11 @@ const FRAG_SHADER = `
     float sunSpec = pow(max(0.0, dot(R, viewDir)), 80.0);
     vec3 sunPath = uSunReflectColor * sunSpec * 2.2;
 
-    float sparkle = pow(max(0.0, vWaveHeight + 0.15), 2.5) * 0.4;
-    sparkle += sin(vWorldPos.x * 3.0 + uTime * 2.0) * 0.1;
-    sparkle *= pow(max(0.0, dot(reflectDir, uSunDir)), 4.0);
-    sunPath += vec3(sparkle * 1.2, sparkle * 1.0, sparkle * 0.5);
+    float sparkle = pow(max(0.0, vWaveHeight + 0.15), 2.5) * 0.6;
+    sparkle += sin(vWorldPos.x * 4.0 + uTime * 2.5) * sin(vWorldPos.z * 4.0 + uTime * 1.8) * 0.15;
+    sparkle += sin(vWorldPos.x * 8.0 - uTime * 3.0) * cos(vWorldPos.z * 6.0 + uTime * 2.2) * 0.08;
+    sparkle *= pow(max(0.0, dot(reflectDir, uSunDir)), 3.5);
+    sunPath += vec3(sparkle * 1.4, sparkle * 1.15, sparkle * 0.6);
 
     vec3 finalColor = mix(waterColor, skyReflection, fresnel);
     finalColor += sunPath;

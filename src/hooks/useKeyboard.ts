@@ -63,45 +63,49 @@ export function useKeyboard() {
   }, []);
 
   useEffect(() => {
-    const interval = setInterval(() => {
+    let animId: number;
+
+    const tick = () => {
       const scene = sceneRegistry.current;
-      if (!scene) return;
+      if (scene) {
+        const store = useGameStore.getState();
+        if (store.activeModal) {
+          scene.setBoatMoveInput(0, 0);
+        } else {
+          const k = keys.current;
+          const isKey = (code: string) => k[code] === true;
 
-      const store = useGameStore.getState();
-      if (store.activeModal) {
-        scene.setBoatMoveInput(0, 0);
-        return;
-      }
+          let boatX = 0, boatZ = 0;
+          // 直覺方向：W 前進（船頭朝 +Z），S 後退，A 左轉，D 右轉
+          if (isKey('KeyW') || isKey('ArrowUp')) boatZ += 1;
+          if (isKey('KeyS') || isKey('ArrowDown')) boatZ -= 1;
+          if (isKey('KeyA') || isKey('ArrowLeft')) boatX -= 1;
+          if (isKey('KeyD') || isKey('ArrowRight')) boatX += 1;
 
-      const k = keys.current;
-      const isKey = (code: string) => k[code] === true;
+          if (boatX !== 0 && boatZ !== 0) {
+            const norm = Math.sqrt(boatX * boatX + boatZ * boatZ);
+            boatX /= norm;
+            boatZ /= norm;
+          }
 
-      let boatX = 0, boatZ = 0;
-      if (isKey('KeyW') || isKey('ArrowUp')) boatZ -= 1;
-      if (isKey('KeyS') || isKey('ArrowDown')) boatZ += 1;
-      if (isKey('KeyA') || isKey('ArrowLeft')) boatX += 1;
-      if (isKey('KeyD') || isKey('ArrowRight')) boatX -= 1;
+          scene.setBoatMoveInput(boatX, boatZ);
 
-      if (boatX !== 0 && boatZ !== 0) {
-        const norm = Math.sqrt(boatX * boatX + boatZ * boatZ);
-        boatX /= norm;
-        boatZ /= norm;
-      }
-
-      scene.setBoatMoveInput(boatX, boatZ);
-
-      if (isKey('ShiftLeft') || isKey('ShiftRight')) {
-        let curX = 0, curZ = 0;
-        if (isKey('ArrowUp')) curZ -= 1;
-        if (isKey('ArrowDown')) curZ += 1;
-        if (isKey('ArrowLeft')) curX += 1;
-        if (isKey('ArrowRight')) curX -= 1;
-        if (curX !== 0 || curZ !== 0) {
-          scene.moveRodCursor(curX * 0.25, curZ * 0.25);
+          if (isKey('ShiftLeft') || isKey('ShiftRight')) {
+            let curX = 0, curZ = 0;
+            if (isKey('ArrowUp')) curZ += 1;
+            if (isKey('ArrowDown')) curZ -= 1;
+            if (isKey('ArrowLeft')) curX -= 1;
+            if (isKey('ArrowRight')) curX += 1;
+            if (curX !== 0 || curZ !== 0) {
+              scene.moveRodCursor(curX * 0.25, curZ * 0.25);
+            }
+          }
         }
       }
-    }, 16);
+      animId = requestAnimationFrame(tick);
+    };
 
-    return () => clearInterval(interval);
+    animId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animId);
   }, []);
 }
